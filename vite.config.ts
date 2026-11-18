@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { handleMediaApi, type ApiEnv } from './server/mediaApi.ts'
+import { handleMediaApi, type ApiEnv } from './api/index.ts'
 
 /** Serves /api/* (media lookups) from the dev and preview servers, using keys from .env.local. */
 function mediaApi(env: ApiEnv): Plugin {

@@ -28,9 +28,11 @@ The owner is new to development and works on **Windows with Git Bash**. Give exp
 ## File map
 
 ```
-server/
-  mediaApi.ts              Server step for online lookups: /api/<provider>/… → real API with key attached
-                           (plugged into the Vite dev/preview server in vite.config.ts; reusable for hosting)
+api/
+  index.ts                 Server step for online lookups: /api/<provider>/… → real API with key attached.
+                           ONE self-contained file: it is the Vercel serverless function (default fetch export)
+                           and vite.config.ts also plugs its handleMediaApi() into the dev/preview server.
+vercel.json                Vercel config: Vite build → dist, rewrite /api/(.+) → /api?route=$1
 .env.example               Template for .env.local (TMDB_TOKEN, RAWG_API_KEY, COMICVINE_API_KEY)
 src/
   types.ts                 MediaItem, Category, Status, Tier, LibraryData, View
@@ -123,7 +125,7 @@ interface MediaMeta {
 | game | RAWG | `RAWG_API_KEY` | cover art, release year, platforms |
 | podcast | iTunes Search | none | artwork, host, episode count, `rssUrl`; episode titles from the RSS feed |
 
-- The browser only ever calls our own `/api/*`. `server/mediaApi.ts` adds keys, a real User-Agent (Comic Vine
+- The browser only ever calls our own `/api/*`. `api/index.ts` adds keys, a real User-Agent (Comic Vine
   rejects requests without one), a 10-minute cache, and `/api/status` (which providers have keys).
 - **The hosted claude.ai preview has no server step and blocks outside requests and images**, so lookups and
   remote covers only work when running locally (`npm run dev` / `npm run preview`) or on real hosting.
@@ -131,7 +133,11 @@ interface MediaMeta {
 - Picking a result fills title, cover, `meta`, totals, `seriesEnded` (TV) and `rssUrl` (podcasts); notes are never touched.
 - Episode/issue titles are fetched in the background after logging (+1, Binged, Log on the series page) and only fill
   blank titles (`setEntryTitles`). Season changes use `meta.seasons` for the episode count.
-- When hosting: wrap `handleMediaApi(route, env)` in a serverless function at `/api/*` and set the same env vars there.
+- Hosting: Vercel (free Hobby). Code goes to a GitHub repo (uploaded via the web UI — the owner has no local
+  Node setup), Vercel imports the repo, keys go in Vercel Environment Variables. `npx vercel build` was used to
+  confirm the function compiles and routes `/api/status`. Keep `api/index.ts` free of local imports.
+- The /api proxy is open to anyone who finds the site URL (quota risk only; no user data server-side). If that
+  matters later, add a shared-secret check or Vercel password protection.
 - Attribution: sources ask to be credited; the Data sources card links them.
 
 ### Podcast rules
@@ -208,7 +214,7 @@ backups still import**, and bump `version` only for breaking changes.
 ## Ideas / next steps
 
 - Bulk "find covers for my existing entries" (careful: needs a confirm step per match)
-- Serverless `/api/*` route for hosting (Vercel/Netlify) reusing `server/mediaApi.ts`
+- PWA manifest so the Vercel site installs cleanly on a phone
 - PWA manifest + service worker so it installs on a phone
 - Hosting (Vercel/Netlify/GitHub Pages) and later a synced backend (e.g. Supabase) behind the same `MediaItem` shape
 - Podcast RSS fetch to auto-fill total episodes

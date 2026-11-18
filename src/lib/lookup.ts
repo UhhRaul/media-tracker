@@ -2,7 +2,7 @@ import type { Category, MediaMeta } from '../types'
 
 /**
  * Online lookups (client side). Every request goes to our own /api/* routes, which the server step
- * (server/mediaApi.ts) forwards to the real database with the API key attached.
+ * (api/index.ts) forwards to the real database with the API key attached.
  *
  *   movie, tv → TMDB      book → Open Library      comic → Comic Vine
  *   game → RAWG           podcast → iTunes Search (+ the podcast's RSS feed for episode titles)

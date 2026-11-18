@@ -1,6 +1,6 @@
 // Tests for the server-side lookup handler (no network): `npm run test:api`
 import assert from 'node:assert/strict'
-import { buildUpstream, clearApiCache, handleMediaApi } from '../server/mediaApi.ts'
+import { buildUpstream, clearApiCache, handleMediaApi } from '../api/index.ts'
 
 const env = { TMDB_TOKEN: 'tok', RAWG_API_KEY: 'rk', COMICVINE_API_KEY: 'ck' }
 const calls: { url: string; headers: Record<string, string> }[] = []
@@ -50,3 +50,17 @@ assert.equal((buildUpstream('nope/x', env) as { status: number }).status, 404)
   assert.equal(calls.length, 1, 'second identical request should be served from cache')
 }
 console.log('api handler tests passed ✔')
+
+// Vercel entry: /api?route=<path>&<qs> is routed like the dev middleware
+{
+  const mod = await import('../api/index.ts')
+  process.env.RAWG_API_KEY = ''
+  const r = await mod.default.fetch(new Request('https://x.vercel.app/api?route=status'))
+  assert.equal(r.status, 200)
+  assert.equal((await r.json()).openlibrary, true)
+  const r2 = await mod.default.fetch(new Request('https://x.vercel.app/api?route=rawg/games&search=hades'))
+  assert.equal(r2.status, 501, 'no RAWG key in env → 501')
+  const r3 = await mod.default.fetch(new Request('https://x.vercel.app/api/status'))
+  assert.equal(r3.status, 200, 'raw path also works')
+  console.log('vercel entry tests passed ✔')
+}
