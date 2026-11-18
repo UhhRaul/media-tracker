@@ -1,0 +1,52 @@
+// Tests for the server-side lookup handler (no network): `npm run test:api`
+import assert from 'node:assert/strict'
+import { buildUpstream, clearApiCache, handleMediaApi } from '../server/mediaApi.ts'
+
+const env = { TMDB_TOKEN: 'tok', RAWG_API_KEY: 'rk', COMICVINE_API_KEY: 'ck' }
+const calls: { url: string; headers: Record<string, string> }[] = []
+const fakeFetch = (async (url: string, init: { headers: Record<string, string> }) => {
+  calls.push({ url, headers: init.headers })
+  return new Response(JSON.stringify({ ok: true, url }), { status: 200, headers: { 'content-type': 'application/json' } })
+}) as unknown as typeof fetch
+
+const up = (r: string, e = env) => buildUpstream(r, e) as { url: string; headers: Record<string, string> }
+
+// TMDB uses a bearer token, never puts it in the URL
+{
+  const u = up('tmdb/search/movie?query=dune')
+  assert.equal(u.url, 'https://api.themoviedb.org/3/search/movie?query=dune')
+  assert.equal(u.headers.Authorization, 'Bearer tok')
+}
+// TMDB v3 key fallback
+assert.match(up('tmdb/search/tv?query=x', { TMDB_API_KEY: 'v3' } as never).url, /api_key=v3/)
+// RAWG appends key
+assert.equal(up('rawg/games?search=hades').url, 'https://api.rawg.io/api/games?search=hades&key=rk')
+// Comic Vine: key + json + trailing slash + real user agent
+{
+  const u = up('comicvine/search?query=saga&resources=volume')
+  assert.equal(u.url, 'https://comicvine.gamespot.com/api/search/?query=saga&resources=volume&api_key=ck&format=json')
+  assert.match(u.headers['User-Agent'], /MediaTracker/)
+}
+// Keyless providers
+assert.equal(up('openlibrary/search.json?q=dune').url, 'https://openlibrary.org/search.json?q=dune')
+assert.equal(up('itunes/search?term=serial&media=podcast').url, 'https://itunes.apple.com/search?term=serial&media=podcast')
+assert.equal(up('rss?url=https%3A%2F%2Ffeeds.example.com%2Fx.xml').url, 'https://feeds.example.com/x.xml')
+
+// Missing keys → 501 with provider name; bad input → 4xx
+assert.equal((buildUpstream('rawg/games', {}) as { status: number }).status, 501)
+assert.equal((buildUpstream('rss?url=file:///etc/passwd', env) as { status: number }).status, 400)
+assert.equal((buildUpstream('tmdb/../secret', env) as { status: number }).status, 400)
+assert.equal((buildUpstream('nope/x', env) as { status: number }).status, 404)
+
+// Status and caching
+{
+  clearApiCache()
+  const s = JSON.parse((await handleMediaApi('/status', { TMDB_TOKEN: 't' })).body)
+  assert.deepEqual(s, { tmdb: true, rawg: false, comicvine: false, openlibrary: true, itunes: true, rss: true })
+  const a = await handleMediaApi('/tmdb/search/movie?query=dune', env, fakeFetch)
+  const b = await handleMediaApi('/tmdb/search/movie?query=dune', env, fakeFetch)
+  assert.equal(a.status, 200)
+  assert.equal(b.body, a.body)
+  assert.equal(calls.length, 1, 'second identical request should be served from cache')
+}
+console.log('api handler tests passed ✔')

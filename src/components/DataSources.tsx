@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { CheckCircle2, CircleDashed, ExternalLink, KeyRound, RefreshCw } from 'lucide-react'
+import { getLookupStatus, PROVIDER_INFO, type LookupStatus, type ProviderKey } from '../lib/lookup'
+
+const ORDER: ProviderKey[] = ['tmdb', 'openlibrary', 'comicvine', 'rawg', 'itunes']
+
+/** Shows which online databases are connected and how to add the missing keys. */
+export function DataSources() {
+  const [status, setStatus] = useState<LookupStatus | null | undefined>(undefined)
+  const refresh = (force = false) => getLookupStatus(force).then(setStatus)
+  useEffect(() => {
+    void refresh()
+  }, [])
+
+  return (
+    <div className="card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Data sources</h2>
+          <p className="mt-0.5 text-sm text-zinc-400">Online databases used to fill in covers, years, counts and episode titles when you log something.</p>
+        </div>
+        <button className="btn-ghost shrink-0 p-2" onClick={() => refresh(true)} aria-label="Re-check">
+          <RefreshCw className="h-4 w-4" />
+        </button>
+      </div>
+
+      {status === null && (
+        <p className="mt-3 rounded-lg bg-zinc-900 px-3 py-2 text-xs text-zinc-400">
+          Not available in this copy. Lookups need the app's server step, which runs when you start it on your computer with <span className="font-mono">npm run dev</span> (and later on
+          your own hosting).
+        </p>
+      )}
+
+      <ul className="mt-3 divide-y divide-zinc-800/80">
+        {ORDER.map((k) => {
+          const info = PROVIDER_INFO[k]
+          const ok = !!status?.[k]
+          return (
+            <li key={k} className="flex items-center gap-3 py-2.5">
+              {ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" /> : info.envVar ? <KeyRound className="h-4 w-4 shrink-0 text-amber-300" /> : <CircleDashed className="h-4 w-4 shrink-0 text-zinc-600" />}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">
+                  {info.name} <span className="font-normal text-zinc-500">· {info.covers}</span>
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  {status === null ? (info.envVar ? `Needs ${info.envVar}` : 'No key needed') : ok ? 'Connected' : info.envVar ? `Add ${info.envVar} to .env.local` : 'No key needed'}
+                </p>
+              </div>
+              {info.keyUrl && !ok && (
+                <a href={info.keyUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs text-violet-300 hover:text-violet-200">
+                  Get key <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      <details className="mt-2 text-sm text-zinc-400">
+        <summary className="cursor-pointer text-zinc-300">How to add keys</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs">
+          <li>Create free accounts and copy the keys from the "Get key" links above.</li>
+          <li>
+            In the project folder, copy <span className="font-mono">.env.example</span> to <span className="font-mono">.env.local</span> and paste each key after its <span className="font-mono">=</span>.
+          </li>
+          <li>
+            Stop and restart <span className="font-mono">npm run dev</span>, then tap the refresh button here.
+          </li>
+        </ol>
+        <p className="mt-2 text-[11px] text-zinc-500">Keys stay on your computer: the browser never sees them. Data and images belong to their sources (TMDB, Open Library, Comic Vine, RAWG, Apple).</p>
+      </details>
+    </div>
+  )
+}

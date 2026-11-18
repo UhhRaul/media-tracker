@@ -1,0 +1,215 @@
+# Media Tracker — project guide for Claude
+
+Personal, dark-mode media tracking web app: movies, TV shows, books, comics, games, podcasts.
+Single user, no backend. All data lives in the browser's `localStorage`; JSON export/import is the backup.
+Long-term goal: grow this into an installable app (PWA or React Native/Expo), possibly with a synced backend later.
+Keep the data layer framework-agnostic (`src/lib/*` has no React) so it can move with us.
+
+The owner is new to development and works on **Windows with Git Bash**. Give explicit commands and explain tradeoffs.
+
+## Stack
+
+- Vite + React 19 + TypeScript (strict, `verbatimModuleSyntax` → use `import type`)
+- Tailwind CSS v4 via `@tailwindcss/vite` (config lives in `src/index.css`, no tailwind.config.js)
+- `lucide-react` icons, `recharts` charts
+- `vite-plugin-singlefile` only for `npm run build:single` (one self-contained `dist/index.html` for hosting previews)
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm install` | install dependencies (first time) |
+| `npm run dev` | dev server at http://localhost:5173 |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | all unit tests (ranking engine, API handler, lookup parsers) — no network needed |
+| `npm run build` | production build to `dist/` |
+| `npm run build:single` | same, but inlined into a single `dist/index.html` |
+
+## File map
+
+```
+server/
+  mediaApi.ts              Server step for online lookups: /api/<provider>/… → real API with key attached
+                           (plugged into the Vite dev/preview server in vite.config.ts; reusable for hosting)
+.env.example               Template for .env.local (TMDB_TOKEN, RAWG_API_KEY, COMICVINE_API_KEY)
+src/
+  types.ts                 MediaItem, Category, Status, Tier, LibraryData, View
+  App.tsx                  Shell: header tabs (desktop), bottom nav + FAB (mobile), modal state
+  index.css                Tailwind import + small utilities (field, label, card, btn-*)
+  lib/
+    categories.ts          Per-category config: label, icon, chart color, allowed statuses, progress units
+    ranking.ts             Pure ranking engine (tiers → bands, binary search, fractional scores, queue)
+    storage.ts             localStorage load/save, normalizeItem() (schema coercion), ids, todayISO
+    backup.ts              Export file shape, download, parse/validate import, merge-by-id
+    dates.ts               Range filters (month/quarter/year/all) and date labels
+    series.ts              Episode/issue helpers: makeEntry, findEntry, progressAfterLogging, ordering
+    lookup.ts              Client lookups: search per category, TV details, episode/issue/RSS titles; pure parsers
+    sample.ts              Demo data for an empty library
+  store/LibraryContext.tsx Library state (items + entries) + UiCtx (openLog/openRank/openScore/openSeries)
+  store/titles.ts          fillEntryTitles(): background fill of blank episode/issue titles after logging
+  store/targets.ts         resolveTarget(): turns a RankTarget into display info + its comparison pool
+  components/
+    ui.tsx                 CoverArt (with styled fallback), CategoryBadge, ScorePill, Modal, Pills, EmptyState
+    MediaCard.tsx          List card with progress bar, quick +1 / Finished actions, rank link
+    LogMediaModal.tsx      Add/edit form; fields change by category; saving as Completed opens ranking
+    RankModal.tsx          Tier pick → head-to-head comparisons → result; works on items OR episodes/issues
+    ScoreEditor.tsx        Manual decimal fine-tune with rank preview, Re-rank, Clear (items or entries)
+    LookupPicker.tsx       "Search <source>" button + results list inside LogMediaModal
+    DataSources.tsx        Import / Export card: which sources are connected, how to add keys
+    SeriesModal.tsx        A show's/comic's/podcast's episodes or issues: log, leaderboard, rank/rate
+    BingeModal.tsx         "Binged" (TV/comics): log a range, tap a tier per episode, then compare back to back
+    EpisodeRater.tsx       Direct 0–5 star rating for a podcast episode (no comparisons)
+  views/
+    InProgress.tsx         In-progress items + "Caught Up · Ongoing" series + "Up Next" (planned)
+    Library.tsx            Search, category/status filters, sort
+    Rankings.tsx           Unranked Queue banner, per-category leaderboard, unranked list, ongoing series (TV/comics)
+    Stats.tsx              Donut by category with range pills + month-grouped timeline
+    Backup.tsx             Export (download / copy), import (file / paste, merge or replace), clear
+scripts/                   Node tests (--experimental-strip-types) + fixtures/lookup.ts sample API responses
+```
+
+## Data schema
+
+Storage key: `media-tracker:v1` → `LibraryData`
+
+```ts
+interface LibraryData { version: 1; items: MediaItem[]; entries: SubEntry[]; lastExportedAt: string | null }
+
+interface MediaItem {
+  id: string                 // uuid
+  title: string
+  coverUrl: string           // '' → styled fallback card (category gradient + icon + title)
+  category: 'movie' | 'tv' | 'book' | 'comic' | 'game' | 'podcast'
+  status: 'planned' | 'in_progress' | 'completed' | 'dropped'
+  startDate: string | null       // YYYY-MM-DD
+  completionDate: string | null  // YYYY-MM-DD (auto-set to today when marked Completed)
+  notes: string
+  rating: number | null      // 0.00–5.00, 2 decimals; null = unranked
+  provisional: boolean       // true = rough score from a skipped comparison; still in Unranked Queue
+  tier: 'great' | 'good' | 'fine' | 'bad' | null
+  progress: { current: number | null; total: number | null; season: number | null; unit: 'Chapter' | 'Level' }
+  seriesEnded: boolean       // TV/comics: no more episodes/issues coming
+  rssUrl: string             // podcasts only
+  meta: MediaMeta | null     // set when filled from an online source; null = hand-entered
+  createdAt: string; updatedAt: string  // ISO timestamps
+}
+
+// One episode (TV) or issue (comic). Ranked ONLY against siblings with the same parentId.
+interface SubEntry {
+  id: string; parentId: string     // parent MediaItem id
+  season: number | null            // TV only
+  number: number; title: string
+  rating: number | null; provisional: boolean; tier: Tier | null
+  date: string | null; notes: string
+  createdAt: string; updatedAt: string
+}
+```
+
+```ts
+interface MediaMeta {
+  source: 'tmdb' | 'openlibrary' | 'comicvine' | 'rawg' | 'itunes'
+  sourceId: string; year: number | null; creator: string; description: string; url: string
+  seasons?: { n: number; episodes: number }[]   // TV only (specials/season 0 dropped)
+}
+```
+
+### Online lookups
+
+| Category | Source | Key (in .env.local) | Fills |
+|---|---|---|---|
+| movie, tv | TMDB | `TMDB_TOKEN` (or `TMDB_API_KEY`) | poster, year, overview; TV: network, seasons, ended → `seriesEnded`, episode titles |
+| book | Open Library | none | cover, author, first-published year |
+| comic | Comic Vine | `COMICVINE_API_KEY` | cover, publisher, start year, issue count → `progress.total`, issue titles |
+| game | RAWG | `RAWG_API_KEY` | cover art, release year, platforms |
+| podcast | iTunes Search | none | artwork, host, episode count, `rssUrl`; episode titles from the RSS feed |
+
+- The browser only ever calls our own `/api/*`. `server/mediaApi.ts` adds keys, a real User-Agent (Comic Vine
+  rejects requests without one), a 10-minute cache, and `/api/status` (which providers have keys).
+- **The hosted claude.ai preview has no server step and blocks outside requests and images**, so lookups and
+  remote covers only work when running locally (`npm run dev` / `npm run preview`) or on real hosting.
+  `getLookupStatus()` returns null there and the UI hides search with a short note.
+- Picking a result fills title, cover, `meta`, totals, `seriesEnded` (TV) and `rssUrl` (podcasts); notes are never touched.
+- Episode/issue titles are fetched in the background after logging (+1, Binged, Log on the series page) and only fill
+  blank titles (`setEntryTitles`). Season changes use `meta.seasons` for the episode count.
+- When hosting: wrap `handleMediaApi(route, env)` in a serverless function at `/api/*` and set the same env vars there.
+- Attribution: sources ask to be credited; the Data sources card links them.
+
+### Podcast rules
+
+- Podcasts are NOT ranked head-to-head. "+1 Episode" (or the podcast's Episodes page) logs a `SubEntry`
+  and opens `EpisodeRater` for a direct 0–5 score (stars with halves + 0.05 slider).
+- The podcast's `rating` is always the average of its rated episodes (2 decimals). `syncPodcastRatings()`
+  in `lib/series.ts` runs inside the store's `setData` wrapper on every change, so it can't drift.
+- Podcasts are on the leaderboard as soon as they have a rated episode (any status) — see `onLeaderboard()`.
+  They never enter the comparison pool or the Unranked Queue (`poolEligible()` excludes them).
+
+### Series rules (TV shows and comics)
+
+- Episodes/issues are logged as `SubEntry` records (via "+1 Episode/Issue" on a card, which also opens
+  the ranking prompt, or from the series' Episodes/Issues modal) and ranked within their series.
+- **Binged**: log a range at once (`BingeModal`), tap a tier per new/unranked one, then RankModal runs the
+  comparisons back to back. A `RankTarget` with `tier` set skips the tier screen (once; Back still reaches it).
+- A series joins its category leaderboard only when `status === 'completed' && seriesEnded` — see
+  `poolEligible()` in `ranking.ts`. `isFinished()` (completed, and ended for series) drives Stats/Timeline.
+- Completed but not ended = **"Caught up"**: shown on In Progress, no category rank. Logging a new episode
+  flips it back to in progress; "Series ended" makes it eligible and opens ranking. When ranking a series,
+  the tier screen shows its episode/issue average as a hint (it does not set the score).
+- Deleting a series deletes its entries. Entries whose parent is missing are dropped on load/import.
+
+Progress fields by category:
+
+| Category | Statuses | Progress meaning |
+|---|---|---|
+| Movie | planned ("Want to Watch"), completed, dropped | none |
+| TV Show | all four | `season` = Current Season, `current` = Current Episode, `total` = Total Episodes |
+| Book | all four | `current`/`total` chapters |
+| Comic | all four | `current`/`total` issues |
+| Game | all four | `current`/`total` with `unit` toggle Chapter or Level |
+| Podcast | all four | `current` = Episodes Listened, `total` = Total Episodes, plus `rssUrl` |
+
+There is deliberately no "On Hold" status; on hold = Dropped until picked back up.
+"planned" is shown with category wording (Want to Read / Play / Listen / Watch).
+
+Backup file: `{ app: 'media-tracker', version: 1, exportedAt, itemCount, items: MediaItem[], entries: SubEntry[] }`.
+Older backups without `entries` still import.
+Import also accepts a bare array. Every item is passed through `normalizeItem()`, so old or partial
+data is coerced rather than rejected. **When the schema changes, update `normalizeItem()` so older
+backups still import**, and bump `version` only for breaking changes.
+
+## Ranking engine (`src/lib/ranking.ts`)
+
+1. **Tier prompt** when an item is marked Completed (or Rank / Re-rank is clicked):
+   Great 4.00–5.00 (seed 4.50), Good 3.00–3.99 (3.50), Fine 2.00–2.99 (2.50), Bad 0.00–1.99 (1.50).
+   "Skip for now" here leaves `rating: null` (unranked).
+2. **Binary search** against other scored members of the same *pool* and band, best first.
+   Pool = `poolEligible` items of the same category (never podcasts), or for an episode/issue its siblings in the
+   same series. The engine is generic over `Rankable`; `store/targets.ts` builds the pool.
+   The first pivot is the most recently touched *provisional* item in the band if there is one,
+   so unranked items get resolved as new ones come in; otherwise the median of the remaining window.
+3. **Score** = midpoint of the neighbor above and below (band ceiling / floor at the ends), rounded
+   to 2 decimals. If there's no room, `respace()` spreads every item in the band evenly (order kept).
+4. **Tie** copies the pivot's score. **Skip** mid-comparison places it at the middle of the remaining
+   window and sets `provisional: true`.
+5. After a comparison that started against a provisional item, the result screen offers "Rank it now too".
+6. **Unranked Queue** = leaderboard-eligible items with `rating == null || provisional`, across all
+   categories (banner on Rankings + badge on the tab). Unranked episodes/issues are shown per series instead
+   (with a count on the Rankings tab).
+7. Manual edit (click any score) sets the exact value, `provisional: false`, and re-derives the tier.
+
+## Conventions
+
+- Dark only. Surfaces: zinc-950 page, zinc-900 cards, violet-600 accent.
+- Category chart colors (fixed order, validated for CVD on the dark surface):
+  movie #3987e5, tv #d95926, book #199e70, comic #c98500, game #d55181, podcast #0ca30c.
+  Never re-order or reuse these for other meanings.
+- Mobile first: bottom tab bar + floating "+" below `sm`, top tabs + header button above.
+- `localStorage` access is always wrapped in try/catch; `saveOk` surfaces write failures in the Backup tab.
+
+## Ideas / next steps
+
+- Bulk "find covers for my existing entries" (careful: needs a confirm step per match)
+- Serverless `/api/*` route for hosting (Vercel/Netlify) reusing `server/mediaApi.ts`
+- PWA manifest + service worker so it installs on a phone
+- Hosting (Vercel/Netlify/GitHub Pages) and later a synced backend (e.g. Supabase) behind the same `MediaItem` shape
+- Podcast RSS fetch to auto-fill total episodes
+- Maybe: per-series toggle to stop auto-opening the ranking prompt on +1 Episode
