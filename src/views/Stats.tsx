@@ -145,7 +145,7 @@ export function Stats() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">Timeline</h2>
             {focus && (
-              <button className="text-xs text-violet-300" onClick={() => setFocus(null)}>
+              <button className="text-xs text-green-300" onClick={() => setFocus(null)}>
                 Showing {CATEGORY_MAP[focus].plural} · clear
               </button>
             )}

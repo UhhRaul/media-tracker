@@ -1,6 +1,6 @@
-# Media Tracker
+# Wormhole
 
-Dark-mode personal tracker for movies, TV, books, comics, games and podcasts, with Beli-style head-to-head rankings, stats, and a timeline. Data is stored in your browser; use **Import / Export** to back it up.
+Wormhole is a dark-mode personal tracker for movies, TV, books, comics, games and podcasts, with Beli-style head-to-head rankings, stats, and a timeline. Data is stored in your browser; use **Import / Export** to back it up.
 
 ## Put it online (no installs needed)
 

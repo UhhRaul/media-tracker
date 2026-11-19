@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Zap } from 'lucide-react'
 import type { RankTarget, SubEntry, Tier } from '../types'
 import { TIERS, entryCode, entryNoun } from '../lib/categories'
 import { findEntry, makeEntry, progressAfterLogging } from '../lib/series'
 import { useLibrary, useUi } from '../store/LibraryContext'
 import { fillEntryTitles } from '../store/titles'
 import { CoverArt, Modal } from './ui'
+import { BingeWormIcon } from './worm'
 
 const MAX_BINGE = 200
 
@@ -120,7 +120,7 @@ export function BingeModal({ itemId, onClose }: { itemId: string | null; onClose
                 : 'Pick a valid range.'}
           </p>
           <button className="btn-primary mt-4 w-full py-3" onClick={logRange} disabled={!valid}>
-            <Zap className="h-4 w-4" /> Log {valid ? count : ''} {noun}
+            <BingeWormIcon className="h-4 w-4" /> Log {valid ? count : ''} {noun}
             {count === 1 ? '' : 's'}
           </button>
         </>
@@ -158,7 +158,7 @@ export function BingeModal({ itemId, onClose }: { itemId: string | null; onClose
                         key={t.key}
                         onClick={() => setTiers((m) => ({ ...m, [e.id]: on ? undefined : t.key }))}
                         className={`rounded-lg px-2 py-1.5 text-xs font-medium transition ${
-                          on ? 'bg-violet-600 text-white' : 'bg-zinc-900 text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-200'
+                          on ? 'bg-green-500 text-zinc-950' : 'bg-zinc-900 text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-200'
                         }`}
                         aria-pressed={on}
                         title={t.label}

@@ -16,8 +16,8 @@ export function DataSources() {
     <div className="card p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Data sources</h2>
-          <p className="mt-0.5 text-sm text-zinc-400">Online databases used to fill in covers, years, counts and episode titles when you log something.</p>
+          <h2 className="text-lg font-semibold">Search setup</h2>
+          <p className="mt-0.5 text-sm text-zinc-400">Behind-the-scenes databases that fill in covers, years, counts and episode titles as you type a title.</p>
         </div>
         <button className="btn-ghost shrink-0 p-2" onClick={() => refresh(true)} aria-label="Re-check">
           <RefreshCw className="h-4 w-4" />
@@ -47,7 +47,7 @@ export function DataSources() {
                 </p>
               </div>
               {info.keyUrl && !ok && (
-                <a href={info.keyUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs text-violet-300 hover:text-violet-200">
+                <a href={info.keyUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs text-green-300 hover:text-green-200">
                   Get key <ExternalLink className="h-3 w-3" />
                 </a>
               )}

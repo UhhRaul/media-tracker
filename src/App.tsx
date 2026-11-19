@@ -10,6 +10,7 @@ import { ScoreEditor } from './components/ScoreEditor'
 import { SeriesModal } from './components/SeriesModal'
 import { EpisodeRater } from './components/EpisodeRater'
 import { BingeModal } from './components/BingeModal'
+import { TabWorm, WormholeLogo } from './components/worm'
 import { InProgress } from './views/InProgress'
 import { Library } from './views/Library'
 import { Rankings } from './views/Rankings'
@@ -73,10 +74,10 @@ function Shell() {
         <header className="sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] border-zinc-900 bg-zinc-950/85 backdrop-blur-lg">
           <div className="flex h-14 items-center gap-3 px-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 text-sm font-black">M</div>
+              <WormholeLogo />
               <span className="font-semibold tracking-tight">
                 <span className="sm:hidden">{current.label}</span>
-                <span className="hidden sm:inline">Media Tracker</span>
+                <span className="hidden sm:inline">Wormhole</span>
               </span>
             </div>
             <nav className="ml-4 hidden flex-1 gap-1 sm:flex">
@@ -118,21 +119,29 @@ function Shell() {
         {/* Mobile: floating log button + bottom tab bar */}
         <button
           onClick={() => ui.openLog()}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-violet-600 shadow-lg shadow-violet-900/50 transition active:scale-95 sm:hidden"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-zinc-950 shadow-lg shadow-green-900/50 transition active:scale-95 sm:hidden"
           aria-label="Log Media"
         >
           <Plus className="h-6 w-6" />
         </button>
         <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-zinc-900 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden">
+          {/* selected-tab worm: slides to the active tab and does a little crawl */}
+          <span
+            className="pointer-events-none absolute -top-1 transition-[left] duration-500 ease-in-out"
+            style={{ left: `calc(${TABS.findIndex((t) => t.key === view) * 20 + 10}% - 15px)` }}
+            aria-hidden
+          >
+            <TabWorm key={view} />
+          </span>
           {TABS.map((t) => {
             const Icon = t.icon
             const active = view === t.key
             return (
-              <button key={t.key} onClick={() => setView(t.key)} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium ${active ? 'text-violet-300' : 'text-zinc-500'}`}>
+              <button key={t.key} onClick={() => setView(t.key)} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium ${active ? 'text-green-300' : 'text-zinc-500'}`}>
                 <Icon className="h-5 w-5" />
                 {t.short}
                 {t.key === 'rankings' && queueCount > 0 && (
-                  <span className="absolute right-[calc(50%-18px)] top-1.5 min-w-4 rounded-full bg-violet-500 px-1 text-[9px] leading-4 text-white">{queueCount}</span>
+                  <span className="absolute right-[calc(50%-18px)] top-1.5 min-w-4 rounded-full bg-green-500 px-1 text-[9px] font-bold leading-4 text-zinc-950">{queueCount}</span>
                 )}
               </button>
             )
@@ -162,8 +171,9 @@ function TabButton({ tab, active, onClick, badge }: { tab: (typeof TABS)[0]; act
     >
       <Icon className="h-4 w-4" />
       <span className="hidden lg:inline">{tab.label}</span>
+      {active && <TabWorm className="absolute -bottom-2.5 left-1/2 -translate-x-1/2" />}
       <span className="lg:hidden">{tab.short}</span>
-      {badge > 0 && <span className="rounded-full bg-violet-500 px-1.5 text-[10px] leading-4 text-white">{badge}</span>}
+      {badge > 0 && <span className="rounded-full bg-green-500 px-1.5 text-[10px] font-bold leading-4 text-zinc-950">{badge}</span>}
     </button>
   )
 }

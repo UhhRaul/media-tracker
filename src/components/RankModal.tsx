@@ -139,8 +139,8 @@ function TierStage({ r, onPick, onSkip }: { r: Resolved; onPick: (t: Tier) => vo
           <button
             key={t.key}
             onClick={() => onPick(t.key)}
-            className={`group rounded-xl border px-4 py-4 text-left transition hover:border-violet-500 hover:bg-violet-500/10 ${
-              r.self.tier === t.key ? 'border-violet-500/60 bg-violet-500/5' : 'border-zinc-800 bg-zinc-900'
+            className={`group rounded-xl border px-4 py-4 text-left transition hover:border-green-500 hover:bg-green-500/10 ${
+              r.self.tier === t.key ? 'border-green-500/60 bg-green-500/5' : 'border-zinc-800 bg-zinc-900'
             }`}
           >
             <span className="text-2xl">{t.emoji}</span>
@@ -206,7 +206,7 @@ function Choice({ r, row, tag, onClick }: { r: Resolved; row: RankableRow; tag: 
   return (
     <button
       onClick={onClick}
-      className="group flex flex-col items-center rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-center transition hover:-translate-y-0.5 hover:border-violet-500 hover:bg-violet-500/10 active:scale-[0.98]"
+      className="group flex flex-col items-center rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-center transition hover:-translate-y-0.5 hover:border-green-500 hover:bg-green-500/10 active:scale-[0.98]"
     >
       <CoverArt item={r.coverFor(row.id)} className="w-full max-w-[150px]" />
       <span className="mt-2 rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">{tag}</span>
@@ -236,7 +236,7 @@ function DoneStage({
 
   return (
     <div className="text-center">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-violet-500/15 text-violet-300">
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/15 text-green-300">
         <Check className="h-6 w-6" />
       </div>
       <p className="text-xs uppercase tracking-wide text-zinc-500">{r.subtitle}</p>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, ListOrdered, Plus, Trophy, Zap } from 'lucide-react'
+import { CheckCircle2, ListOrdered, Plus, Trophy } from 'lucide-react'
 import type { MediaItem } from '../types'
 import { progressPct, progressText, statusLabel, CATEGORY_MAP, entryNoun } from '../lib/categories'
 import { shortDate } from '../lib/dates'
@@ -10,6 +10,7 @@ import { useLibrary, useUi } from '../store/LibraryContext'
 import { episodeAverage } from '../store/targets'
 import { fillEntryTitles } from '../store/titles'
 import { CategoryBadge, CoverArt, ScorePill } from './ui'
+import { BingeWormIcon, WormProgress } from './worm'
 
 /** Status wording, including "Caught up" for completed-but-ongoing series. */
 export function displayStatus(item: MediaItem): string {
@@ -28,7 +29,6 @@ export function MediaCard({ item, quickActions = false }: { item: MediaItem; qui
   const caughtUp = series && item.status === 'completed' && !item.seriesEnded
   const progress = progressText(item)
   const pct = progressPct(item)
-  const color = CATEGORY_MAP[item.category].color
   const entries = withEntries ? lib.entriesOf(item.id) : []
   const avg = withEntries ? episodeAverage(entries) : null
   const unit = item.category === 'game' ? item.progress.unit : CATEGORY_MAP[item.category].unit
@@ -95,20 +95,20 @@ export function MediaCard({ item, quickActions = false }: { item: MediaItem; qui
           {item.status === 'completed' && item.completionDate && !caughtUp && <span>· {shortDate(item.completionDate)}</span>}
         </div>
         {progress && (item.status !== 'completed' || caughtUp) && (
-          <div className="mt-2">
-            <div className="flex items-center justify-between text-xs text-zinc-400">
-              <span className="tabular-nums">{progress}</span>
-              {pct != null && <span className="tabular-nums">{Math.round(pct)}%</span>}
-            </div>
-            {pct != null && (
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-800">
-                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
-              </div>
-            )}
+          <div className="mt-2 flex items-center justify-between text-xs text-zinc-400">
+            <span className="tabular-nums">{progress}</span>
+            {pct != null && <span className="tabular-nums">{Math.round(pct)}%</span>}
           </div>
         )}
+        {/* Movies and books are one-offs: a short worm that turns green when finished. Everything else: one segment per episode/issue/level. */}
+        <WormProgress
+          className={progress && (item.status !== 'completed' || caughtUp) ? 'mt-1' : 'mt-2'}
+          current={item.progress.current}
+          total={item.category === 'movie' || item.category === 'book' ? null : item.progress.total}
+          done={item.status === 'completed' && !caughtUp}
+        />
         {withEntries && (
-          <button onClick={() => ui.openSeries(item.id)} className="mt-2 inline-flex items-center gap-1 text-xs text-violet-300 hover:text-violet-200">
+          <button onClick={() => ui.openSeries(item.id)} className="mt-2 inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200">
             <ListOrdered className="h-3.5 w-3.5" />
             {entries.length} {entryNoun(item.category)}
             {entries.length === 1 ? '' : 's'}
@@ -124,7 +124,7 @@ export function MediaCard({ item, quickActions = false }: { item: MediaItem; qui
             )}
             {series && (
               <button onClick={() => ui.openBinge(item.id)} className="btn-ghost px-2.5 py-1 text-xs">
-                <Zap className="h-3.5 w-3.5" /> Binged
+                <BingeWormIcon /> Binged
               </button>
             )}
             {!caughtUp && (
@@ -156,7 +156,7 @@ export function MediaCard({ item, quickActions = false }: { item: MediaItem; qui
           </div>
         )}
         {!quickActions && eligible && (
-          <button onClick={() => ui.openRank([{ kind: 'item', id: item.id }])} className={`${withEntries ? 'ml-3' : ''} mt-2 inline-flex items-center gap-1 text-xs text-violet-300 hover:text-violet-200`}>
+          <button onClick={() => ui.openRank([{ kind: 'item', id: item.id }])} className={`${withEntries ? 'ml-3' : ''} mt-2 inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200`}>
             <Trophy className="h-3.5 w-3.5" /> {item.rating == null ? 'Rank' : 'Re-rank'}
           </button>
         )}

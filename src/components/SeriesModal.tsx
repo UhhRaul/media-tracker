@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ListOrdered, Pencil, Plus, Trash2, Trophy, Zap } from 'lucide-react'
+import { ListOrdered, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
 import type { SubEntry } from '../types'
 import { CATEGORY_MAP, entryCode, entryNoun, itemNoun } from '../lib/categories'
 import { poolEligible } from '../lib/ranking'
@@ -10,6 +10,7 @@ import { episodeAverage } from '../store/targets'
 import { fillEntryTitles } from '../store/titles'
 import { CategoryBadge, CoverArt, Modal, Pills, ScorePill } from './ui'
 import { displayStatus } from './MediaCard'
+import { BingeWormIcon } from './worm'
 
 type Order = 'rank' | 'order'
 
@@ -79,7 +80,7 @@ export function SeriesModal({ itemId, onClose }: { itemId: string | null; onClos
             </button>
             {!podcast && (
               <button className="btn-ghost px-2.5 py-1 text-xs" onClick={() => ui.openBinge(item.id)}>
-                <Zap className="h-3.5 w-3.5" /> Binged
+                <BingeWormIcon /> Binged
               </button>
             )}
             {eligible && (

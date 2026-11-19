@@ -12,11 +12,42 @@ body { @apply bg-zinc-950 text-zinc-100 antialiased; color-scheme: dark; }
 
 input, select, textarea { @apply outline-none; }
 @utility field {
-  @apply w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:ring-1 focus:ring-violet-500;
+  @apply w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-green-500 focus:ring-1 focus:ring-green-500;
 }
 @utility label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-400; }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40; }
-@utility btn-primary { @apply btn bg-violet-600 text-white hover:bg-violet-500; }
+@utility btn-primary { @apply btn bg-green-500 font-semibold text-zinc-950 hover:bg-green-400; }
 @utility btn-ghost { @apply btn bg-zinc-800/70 text-zinc-200 hover:bg-zinc-700; }
 @utility btn-danger { @apply btn bg-red-600/15 text-red-300 hover:bg-red-600/25; }
 @utility card { @apply rounded-2xl border border-zinc-800/80 bg-zinc-900/60; }
+
+/* ---- worm theme animations ---- */
+@keyframes worm-pop {
+  0% { transform: scaleY(1); }
+  45% { transform: scaleY(1.9); }
+  100% { transform: scaleY(1); }
+}
+.worm-pop { animation: worm-pop 0.45s ease-out both; }
+
+@keyframes worm-wiggle {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-2px); }
+}
+.worm-wiggle { animation: worm-wiggle 0.9s ease-in-out infinite; transform-box: fill-box; }
+
+@keyframes worm-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-3deg); }
+}
+.worm-bob { animation: worm-bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 20% 100%; }
+
+@keyframes worm-crawl {
+  0% { transform: scaleX(0.55); opacity: 0.4; }
+  50% { transform: scaleX(1.15); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+.worm-crawl { animation: worm-crawl 0.45s ease-out both; transform-origin: left center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .worm-pop, .worm-wiggle, .worm-bob, .worm-crawl { animation: none; }
+}

@@ -70,7 +70,7 @@ export function EpisodeRater({ entryId, onClose }: { entryId: string | null; onC
         step={0.05}
         value={value}
         onChange={(e) => setValue(clampScore(Number(e.target.value)))}
-        className="mt-2 w-full accent-violet-500"
+        className="mt-2 w-full accent-green-500"
         aria-label="Fine-tune rating"
       />
       <p className="mt-1 text-center text-[11px] text-zinc-500">Tap a star (left half for .5) or drag to fine-tune. The podcast's score is the average of its episodes.</p>

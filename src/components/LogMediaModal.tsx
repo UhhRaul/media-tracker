@@ -7,7 +7,7 @@ import { isSeriesCategory, poolEligible } from '../lib/ranking'
 import { useLibrary } from '../store/LibraryContext'
 import { CoverArt, Modal } from './ui'
 import { LookupPicker } from './LookupPicker'
-import { PROVIDER_INFO, PROVIDER_FOR, type LookupResult } from '../lib/lookup'
+import { type LookupResult } from '../lib/lookup'
 
 export function blankItem(category: Category = 'movie'): MediaItem {
   const now = new Date().toISOString()
@@ -50,9 +50,12 @@ export function LogMediaModal({
   const [draft, setDraft] = useState<MediaItem>(() => blankItem())
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [searchSignal, setSearchSignal] = useState(0)
+  /** true once the user types in the title field (so editing an existing entry doesn't auto-search) */
+  const [titleTyped, setTitleTyped] = useState(false)
 
   /** Fill the form from a looked-up result. Keeps anything the user already typed in notes/progress. */
-  const applyLookup = (r: LookupResult) =>
+  const applyLookup = (r: LookupResult) => {
+    setTitleTyped(false)
     setDraft((d) => {
       const season = d.progress.season ?? 1
       const seasonEps = r.meta.seasons?.find((x) => x.n === season)?.episodes
@@ -67,6 +70,7 @@ export function LogMediaModal({
         progress: total != null ? { ...d.progress, total } : d.progress,
       }
     })
+  }
   const isNew = !editing
 
   useEffect(() => {
@@ -74,6 +78,7 @@ export function LogMediaModal({
       setDraft(editing ? structuredClone(editing) : blankItem())
       setConfirmDelete(false)
       setStatusTouched(false)
+      setTitleTyped(false)
     }
   }, [open, editing])
 
@@ -151,10 +156,14 @@ export function LogMediaModal({
               <input
                 className="field"
                 value={draft.title}
-                onChange={(e) => set('title', e.target.value)}
+                onChange={(e) => {
+                  set('title', e.target.value)
+                  setTitleTyped(true)
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
+                    setTitleTyped(true)
                     setSearchSignal((n) => n + 1)
                   }
                 }}
@@ -169,29 +178,31 @@ export function LogMediaModal({
           </div>
         </div>
 
-        <LookupPicker category={draft.category} query={draft.title} onPick={applyLookup} searchSignal={searchSignal} />
+        <LookupPicker category={draft.category} query={draft.title} active={titleTyped} onPick={applyLookup} searchNow={searchSignal} />
+        {!isNew && !titleTyped && !draft.meta && draft.title.trim() && (
+          <button type="button" className="text-left text-xs text-green-300 hover:text-green-200" onClick={() => setTitleTyped(true)}>
+            Find cover &amp; details for “{draft.title.trim()}”
+          </button>
+        )}
 
         {draft.meta && (
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2.5 text-xs">
             <div className="flex items-center gap-2">
               <span className="text-zinc-400">
-                Linked to {PROVIDER_INFO[draft.meta.source].name}
-                {draft.meta.year ? ` · ${draft.meta.year}` : ''}
-                {draft.meta.creator ? ` · ${draft.meta.creator}` : ''}
+                {[draft.meta.year, draft.meta.creator].filter(Boolean).join(' · ') || 'Details filled in'}
                 {draft.meta.seasons?.length ? ` · ${draft.meta.seasons.length} season${draft.meta.seasons.length === 1 ? '' : 's'}` : ''}
               </span>
               <div className="flex-1" />
               {draft.meta.url && (
-                <a href={draft.meta.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200">
+                <a href={draft.meta.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-green-300 hover:text-green-200">
                   View <ExternalLink className="h-3 w-3" />
                 </a>
               )}
               <button type="button" className="text-zinc-500 hover:text-zinc-200" onClick={() => set('meta', null)}>
-                Unlink
+                Clear
               </button>
             </div>
             {draft.meta.description && <p className="mt-1.5 line-clamp-3 text-zinc-500">{draft.meta.description}</p>}
-            {draft.meta.source !== PROVIDER_FOR[draft.category] && <p className="mt-1 text-amber-300">This link is from a different category's source.</p>}
           </div>
         )}
 
@@ -203,7 +214,7 @@ export function LogMediaModal({
                 type="button"
                 onClick={() => changeStatus(s)}
                 className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  draft.status === s ? 'bg-violet-600 text-white' : 'bg-zinc-900 text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-200'
+                  draft.status === s ? 'bg-green-500 text-zinc-950' : 'bg-zinc-900 text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-200'
                 }`}
               >
                 {statusLabel(draft.category, s)}
@@ -222,7 +233,7 @@ export function LogMediaModal({
               type="checkbox"
               checked={draft.seriesEnded}
               onChange={(e) => set('seriesEnded', e.target.checked)}
-              className="h-5 w-5 shrink-0 accent-violet-500"
+              className="h-5 w-5 shrink-0 accent-green-500"
             />
           </label>
         )}
@@ -292,7 +303,7 @@ export function LogMediaModal({
         </Field>
 
         {poolEligible(draft) && (isNew || !editing || !poolEligible(editing)) && (
-          <p className="rounded-lg bg-violet-500/10 px-3 py-2 text-xs text-violet-200">Saving will open the ranking prompt.</p>
+          <p className="rounded-lg bg-green-500/10 px-3 py-2 text-xs text-green-200">Saving will open the ranking prompt.</p>
         )}
         {series && draft.status === 'completed' && !draft.seriesEnded && (
           <p className="rounded-lg bg-sky-500/10 px-3 py-2 text-xs text-sky-200">

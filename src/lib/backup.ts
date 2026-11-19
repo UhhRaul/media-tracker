@@ -20,7 +20,7 @@ export function buildBackup(items: MediaItem[], entries: SubEntry[]): BackupFile
 export function backupFileName() {
   const d = new Date()
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  return `media-tracker-backup-${stamp}.json`
+  return `wormhole-backup-${stamp}.json`
 }
 
 type HostDownloads = { save: (o: { filename: string; data: string }) => Promise<unknown> }

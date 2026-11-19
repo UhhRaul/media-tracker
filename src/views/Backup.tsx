@@ -120,7 +120,7 @@ export function Backup() {
           </div>
         )}
         {pending && (
-          <div className="mt-4 rounded-xl border border-violet-500/40 bg-violet-500/10 p-4">
+          <div className="mt-4 rounded-xl border border-green-500/40 bg-green-500/10 p-4">
             <p className="text-sm">
               Found <span className="font-semibold">{pending.items.length}</span> items
               {pending.entries.length > 0 && <> and {pending.entries.length} episodes/issues</>}

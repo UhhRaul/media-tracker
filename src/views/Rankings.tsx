@@ -9,6 +9,7 @@ import { displayStatus } from '../components/MediaCard'
 import { useLibrary, useUi } from '../store/LibraryContext'
 import { CategoryBadge, CoverArt, EmptyState, Pills, ScorePill } from '../components/ui'
 import { SectionTitle } from './InProgress'
+import { RankWorm } from '../components/worm'
 
 export function Rankings() {
   const { items, entries } = useLibrary()
@@ -41,8 +42,8 @@ export function Rankings() {
   return (
     <div className="space-y-4">
       {queue.length > 0 && (
-        <div className="card flex items-center gap-3 border-violet-500/30 bg-gradient-to-r from-violet-600/15 to-transparent p-4">
-          <div className="rounded-full bg-violet-500/20 p-2 text-violet-300">
+        <div className="card flex items-center gap-3 border-green-500/30 bg-gradient-to-r from-green-600/15 to-transparent p-4">
+          <div className="rounded-full bg-green-500/20 p-2 text-green-300">
             <Sparkles className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -93,13 +94,13 @@ export function Rankings() {
             <ol className="card divide-y divide-zinc-800/80 overflow-hidden">
               {board.map((item, idx) => (
                 <li key={item.id} className="flex items-center gap-3 px-3 py-2.5">
-                  <span
-                    className={`w-7 shrink-0 text-center text-sm font-bold tabular-nums ${
-                      idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-orange-300' : 'text-zinc-500'
-                    }`}
-                  >
-                    #{idx + 1}
-                  </span>
+                  {idx < 3 ? (
+                    <span className="flex w-7 shrink-0 justify-center">
+                      <RankWorm rank={(idx + 1) as 1 | 2 | 3} />
+                    </span>
+                  ) : (
+                    <span className="w-7 shrink-0 text-center text-sm font-bold tabular-nums text-zinc-500">#{idx + 1}</span>
+                  )}
                   <CoverArt item={item} className="w-10 shrink-0" compact />
                   <button className="min-w-0 flex-1 text-left" onClick={() => openRow(item.id)}>
                     <p className="truncate text-sm font-semibold">{item.title}</p>
@@ -140,7 +141,7 @@ export function Rankings() {
                   <button key={item.id} onClick={() => ui.openSeries(item.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-zinc-900">
                     <CoverArt item={item} className="w-10 shrink-0" compact />
                     <p className="min-w-0 flex-1 truncate text-sm font-semibold">{item.title}</p>
-                    <span className="text-xs text-violet-300">Rate episodes</span>
+                    <span className="text-xs text-green-300">Rate episodes</span>
                   </button>
                 ))}
               </div>
@@ -162,7 +163,7 @@ export function Rankings() {
                         <p className="text-[11px] text-zinc-500">
                           {displayStatus(item)} · {eps.length} {entryNoun(cat)}
                           {eps.length === 1 ? '' : 's'}
-                          {waiting > 0 && <span className="text-violet-300"> · {waiting} to rank</span>}
+                          {waiting > 0 && <span className="text-green-300"> · {waiting} to rank</span>}
                         </p>
                       </div>
                       {avg ? (

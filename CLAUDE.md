@@ -1,4 +1,4 @@
-# Media Tracker — project guide for Claude
+# Wormhole (media tracker) — project guide for Claude
 
 Personal, dark-mode media tracking web app: movies, TV shows, books, comics, games, podcasts.
 Single user, no backend. All data lives in the browser's `localStorage`; JSON export/import is the backup.
@@ -202,11 +202,28 @@ backups still import**, and bump `version` only for breaking changes.
    (with a count on the Rankings tab).
 7. Manual edit (click any score) sets the exact value, `provisional: false`, and re-derives the tier.
 
+## Look & feel: subtle worm theme
+
+App name **Wormhole**. Green accent (`green-500`, dark text on green buttons). Worm pieces live in
+`src/components/worm.tsx` and are decoration only (text equivalents always nearby):
+- `WormProgress`: segmented worm progress bar; one segment per episode/issue/level (max 24, scaled beyond).
+  Movies and books are one-offs: a short worm that's all grey until completed, then all green. Newly filled
+  segments "pop". Replaces the old flat progress bar on cards.
+- `WormLoader` (wiggling worm, replaces spinners), `WormPeek` (worm out of a book on every EmptyState),
+  `BingeWormIcon` (worm with a full belly on Binged buttons), `RankWorm` (#1–#3 on leaderboards drawn as
+  worms bent into the digit, #1 with a crown), `TabWorm` (selected-tab indicator: slides along the mobile
+  tab bar, sits under the active desktop tab), `WormholeLogo` (worm curled around a hole; also public/favicon.svg).
+- Wording stays plain and generic on purpose ("Library", "In Progress", etc.). No worm puns in labels.
+- Animations live in index.css (`worm-pop`, `worm-wiggle`, `worm-bob`, `worm-crawl`) and are disabled under
+  `prefers-reduced-motion`.
+- Storage key (`media-tracker:v1`) and backup `app` id (`media-tracker`) were kept on rename so old data and
+  backups still load. Backup files are now named `wormhole-backup-YYYY-MM-DD.json`.
+
 ## Conventions
 
-- Dark only. Surfaces: zinc-950 page, zinc-900 cards, violet-600 accent.
+- Dark only. Surfaces: zinc-950 page, zinc-900 cards, green-500 accent (dark text on green buttons).
 - Category chart colors (fixed order, validated for CVD on the dark surface):
-  movie #3987e5, tv #d95926, book #199e70, comic #c98500, game #d55181, podcast #0ca30c.
+  movie #3987e5, tv #d95926, book #199e70, comic #c98500, game #d55181, podcast #9085e9 (green is reserved for the app accent).
   Never re-order or reuse these for other meanings.
 - Mobile first: bottom tab bar + floating "+" below `sm`, top tabs + header button above.
 - `localStorage` access is always wrapped in try/catch; `saveOk` surfaces write failures in the Backup tab.

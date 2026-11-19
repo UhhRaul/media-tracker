@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Star, X } from 'lucide-react'
 import type { Category, MediaItem } from '../types'
 import { CATEGORY_MAP } from '../lib/categories'
+import { WormPeek } from './worm'
 
 export function CoverArt({ item, className = '', compact = false }: { item: Pick<MediaItem, 'coverUrl' | 'title' | 'category'>; className?: string; compact?: boolean }) {
   const [failed, setFailed] = useState(false)
@@ -131,10 +132,10 @@ export function Pills<T extends string>({ value, onChange, options }: { value: T
   )
 }
 
-export function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ title, body, action }: { icon?: ReactNode; title: string; body: string; action?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-3 rounded-full bg-zinc-800/80 p-3 text-zinc-400">{icon}</div>
+      <WormPeek className="mb-2" />
       <p className="font-semibold">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-zinc-400">{body}</p>
       {action && <div className="mt-4">{action}</div>}

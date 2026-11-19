@@ -58,7 +58,7 @@ export function ScoreEditor({ target, onClose }: { target: RankTarget | null; on
         step={0.01}
         value={value}
         onChange={(e) => setText(Number(e.target.value).toFixed(2))}
-        className="mt-4 w-full accent-violet-500"
+        className="mt-4 w-full accent-green-500"
         aria-label="Score"
       />
       {preview && (
