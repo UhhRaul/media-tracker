@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { CheckCircle2, CircleDashed, ExternalLink, KeyRound, RefreshCw } from 'lucide-react'
 import { getLookupStatus, PROVIDER_INFO, type LookupStatus, type ProviderKey } from '../lib/lookup'
 
-const ORDER: ProviderKey[] = ['tmdb', 'openlibrary', 'comicvine', 'rawg', 'itunes']
+const ORDER: ProviderKey[] = ['tmdb', 'openlibrary', 'steam', 'metron', 'itunes', 'rawg', 'comicvine']
+const OPTIONAL: ProviderKey[] = ['metron', 'rawg', 'comicvine']
 
 /** Shows which online databases are connected and how to add the missing keys. */
 export function DataSources() {
@@ -43,12 +44,22 @@ export function DataSources() {
                   {info.name} <span className="font-normal text-zinc-500">· {info.covers}</span>
                 </p>
                 <p className="text-[11px] text-zinc-500">
-                  {status === null ? (info.envVar ? `Needs ${info.envVar}` : 'No key needed') : ok ? 'Connected' : info.envVar ? `Add ${info.envVar} to .env.local` : 'No key needed'}
+                  {status === null
+                    ? info.envVar
+                      ? `Needs ${info.envVar}`
+                      : 'No key needed'
+                    : ok
+                      ? 'Connected'
+                      : k === 'metron'
+                        ? `Optional: add ${info.envVar}. Until then comics search Open Library.`
+                        : OPTIONAL.includes(k)
+                          ? `Optional extra: add ${info.envVar} to search it too`
+                          : `Add ${info.envVar} in Vercel → Settings → Environment Variables`}
                 </p>
               </div>
               {info.keyUrl && !ok && (
                 <a href={info.keyUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs text-green-300 hover:text-green-200">
-                  Get key <ExternalLink className="h-3 w-3" />
+                  {k === 'metron' ? 'Sign up' : 'Get key'} <ExternalLink className="h-3 w-3" />
                 </a>
               )}
             </li>
@@ -59,15 +70,14 @@ export function DataSources() {
       <details className="mt-2 text-sm text-zinc-400">
         <summary className="cursor-pointer text-zinc-300">How to add keys</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs">
-          <li>Create free accounts and copy the keys from the "Get key" links above.</li>
+          <li>Create the free accounts from the links above (TMDB: copy the API Read Access Token; Metron: just your username and password).</li>
           <li>
-            In the project folder, copy <span className="font-mono">.env.example</span> to <span className="font-mono">.env.local</span> and paste each key after its <span className="font-mono">=</span>.
+            In Vercel: your project → Settings → Environment Variables. Add <span className="font-mono">TMDB_TOKEN</span>, <span className="font-mono">METRON_USERNAME</span> and{' '}
+            <span className="font-mono">METRON_PASSWORD</span> (and optionally <span className="font-mono">RAWG_API_KEY</span> / <span className="font-mono">COMICVINE_API_KEY</span>).
           </li>
-          <li>
-            Stop and restart <span className="font-mono">npm run dev</span>, then tap the refresh button here.
-          </li>
+          <li>Deployments → ⋯ → Redeploy, then tap the refresh button here.</li>
         </ol>
-        <p className="mt-2 text-[11px] text-zinc-500">Keys stay on your computer: the browser never sees them. Data and images belong to their sources (TMDB, Open Library, Comic Vine, RAWG, Apple).</p>
+        <p className="mt-2 text-[11px] text-zinc-500">Keys stay on your computer: the browser never sees them. Every source that's set up is searched at once and the results are combined. Data and images belong to their sources (TMDB, Open Library, Steam, Metron, RAWG, Comic Vine, Apple).</p>
       </details>
     </div>
   )

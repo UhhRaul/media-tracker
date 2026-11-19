@@ -27,7 +27,7 @@ const num = (v: unknown): number | null => {
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null)
 
-const SOURCES: MetaSource[] = ['tmdb', 'openlibrary', 'comicvine', 'rawg', 'itunes']
+const SOURCES: MetaSource[] = ['tmdb', 'openlibrary', 'metron', 'steam', 'itunes', 'comicvine', 'rawg']
 
 export function normalizeMeta(v: unknown): MediaMeta | null {
   if (!v || typeof v !== 'object') return null

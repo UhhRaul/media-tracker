@@ -33,7 +33,7 @@ api/
                            ONE self-contained file: it is the Vercel serverless function (default fetch export)
                            and vite.config.ts also plugs its handleMediaApi() into the dev/preview server.
 vercel.json                Vercel config: Vite build → dist, rewrite /api/(.+) → /api?route=$1
-.env.example               Template for .env.local (TMDB_TOKEN, RAWG_API_KEY, COMICVINE_API_KEY)
+.env.example               Template for .env.local (TMDB_TOKEN, METRON_*, optional RAWG_API_KEY, COMICVINE_API_KEY)
 src/
   types.ts                 MediaItem, Category, Status, Tier, LibraryData, View
   App.tsx                  Shell: header tabs (desktop), bottom nav + FAB (mobile), modal state
@@ -109,7 +109,7 @@ interface SubEntry {
 
 ```ts
 interface MediaMeta {
-  source: 'tmdb' | 'openlibrary' | 'comicvine' | 'rawg' | 'itunes'
+  source: 'tmdb' | 'openlibrary' | 'metron' | 'steam' | 'itunes'   // (+ legacy 'comicvine' | 'rawg')
   sourceId: string; year: number | null; creator: string; description: string; url: string
   seasons?: { n: number; episodes: number }[]   // TV only (specials/season 0 dropped)
 }
@@ -117,16 +117,22 @@ interface MediaMeta {
 
 ### Online lookups
 
-| Category | Source | Key (in .env.local) | Fills |
+| Category | Source | Credentials (Vercel env / .env.local) | Fills |
 |---|---|---|---|
 | movie, tv | TMDB | `TMDB_TOKEN` (or `TMDB_API_KEY`) | poster, year, overview; TV: network, seasons, ended → `seriesEnded`, episode titles |
 | book | Open Library | none | cover, author, first-published year |
-| comic | Comic Vine | `COMICVINE_API_KEY` | cover, publisher, start year, issue count → `progress.total`, issue titles |
-| game | RAWG | `RAWG_API_KEY` | cover art, release year, platforms |
+| comic | Metron + Comic Vine, topped up by Open Library | `METRON_USERNAME` + `METRON_PASSWORD` (HTTP Basic, server-side); optional `COMICVINE_API_KEY` | series, start year, publisher, issue count → `progress.total`, cover (Metron: first issue's), status → `seriesEnded` (Metron); issue titles (Comic Vine only). Open Library collected editions are added when the comic sources return < 3 results or aren't set up. |
+| game | Steam store search + RAWG | none; optional `RAWG_API_KEY` | Steam: portrait library art (falls back to header art via `steamFallbackCover`), platforms, Metascore — PC/Steam catalog only. RAWG adds console games, release year. |
 | podcast | iTunes Search | none | artwork, host, episode count, `rssUrl`; episode titles from the RSS feed |
 
-- The browser only ever calls our own `/api/*`. `api/index.ts` adds keys, a real User-Agent (Comic Vine
-  rejects requests without one), a 10-minute cache, and `/api/status` (which providers have keys).
+**Sources stack.** `SOURCES_FOR` lists each category's sources best-first. `searchMedia` queries every configured
+one in parallel (`settled`: a failing source contributes nothing) and `mergeResults` interleaves them, folding
+duplicates (same normalized title, same year when both know it) into one entry: the higher-priority source keeps
+the link/meta, missing cover/total/year/creator are borrowed from the other copy. RAWG and Comic Vine are
+optional extras because their signups are painful. Metron allows ~20 requests/min, so comic search waits twice
+as long after typing. IGDB (Twitch login + 2FA) remains the upgrade path for fuller console coverage.
+
+- The browser only ever calls our own `/api/*`. `api/index.ts` adds keys (and Basic auth for Metron), a 10-minute cache, and `/api/status` (which providers have keys).
 - **The hosted claude.ai preview has no server step and blocks outside requests and images**, so lookups and
   remote covers only work when running locally (`npm run dev` / `npm run preview`) or on real hosting.
   `getLookupStatus()` returns null there and the UI hides search with a short note.

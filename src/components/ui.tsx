@@ -3,20 +3,30 @@ import { Star, X } from 'lucide-react'
 import type { Category, MediaItem } from '../types'
 import { CATEGORY_MAP } from '../lib/categories'
 import { WormPeek } from './worm'
+import { steamFallbackCover } from '../lib/lookup'
 
 export function CoverArt({ item, className = '', compact = false }: { item: Pick<MediaItem, 'coverUrl' | 'title' | 'category'>; className?: string; compact?: boolean }) {
   const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [item.coverUrl])
+  const [src, setSrc] = useState(item.coverUrl)
+  useEffect(() => {
+    setFailed(false)
+    setSrc(item.coverUrl)
+  }, [item.coverUrl])
   const cfg = CATEGORY_MAP[item.category]
   const Icon = cfg.icon
-  if (item.coverUrl && !failed) {
+  if (src && !failed) {
     return (
       <img
-        src={item.coverUrl}
+        src={src}
         alt=""
         loading="lazy"
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => {
+          // Steam portrait art is missing for some games: fall back to the wide header image once.
+          const alt = steamFallbackCover(src)
+          if (alt && alt !== src) setSrc(alt)
+          else setFailed(true)
+        }}
         className={`aspect-[2/3] rounded-lg object-cover bg-zinc-800 ${className}`}
       />
     )

@@ -13,7 +13,7 @@ Wormhole is a dark-mode personal tracker for movies, TV, books, comics, games an
 **2. Deploy on Vercel**
 1. Go to vercel.com → **Sign Up** → **Continue with GitHub** (the free Hobby plan is fine).
 2. Click **Add New… → Project**. Find `media-tracker` and click **Import**. (If it isn't listed, click **Adjust GitHub App Permissions** and give Vercel access to that repo.)
-3. Leave the settings as detected (Framework: Vite). Open **Environment Variables** and add any keys you have: `TMDB_TOKEN`, `RAWG_API_KEY`, `COMICVINE_API_KEY`. You can skip them and add them later.
+3. Leave the settings as detected (Framework: Vite). Open **Environment Variables** and add any you have: `TMDB_TOKEN`, `METRON_USERNAME`, `METRON_PASSWORD`. You can skip them and add them later.
 4. Click **Deploy**. After a minute you get a link like `media-tracker-xxxx.vercel.app`. Open it on your phone and use **Share → Add to Home Screen**.
 
 Adding or changing keys later: Vercel project → **Settings → Environment Variables**, then **Deployments → ⋯ → Redeploy**.
@@ -32,22 +32,25 @@ Updating the code later: upload the changed files to the GitHub repo the same wa
    ```
 3. Open http://localhost:5173 in your browser. Press `Ctrl+C` in Git Bash to stop it.
 
-## Turn on online search (covers, years, episode titles)
+## Search setup
 
-Books (Open Library) and podcasts (iTunes) work with no setup. Movies/TV, games and comics need free keys:
+Books (Open Library), games (Steam) and podcasts (iTunes) work with no setup. Comics work right away too,
+using Open Library's collected editions.
 
-| Source | What it fills | Get a key |
+| Variable(s) | What it adds | Where to get it |
 |---|---|---|
-| TMDB | Movies & TV: posters, year, network, seasons, ended status, episode titles | https://www.themoviedb.org/settings/api (copy the **API Read Access Token**) |
-| RAWG | Games: cover art, year, platforms | https://rawg.io/apidocs |
-| Comic Vine | Comics: covers, publisher, issue count, issue titles | https://comicvine.gamespot.com/api/ |
+| `TMDB_TOKEN` | Movies & TV: posters, year, network, seasons, ended status, episode titles | https://www.themoviedb.org/settings/api (copy the **API Read Access Token**) |
+| `METRON_USERNAME` + `METRON_PASSWORD` | Comics: series, issue counts, covers, ongoing/ended | Sign up free at https://metron.cloud |
+| `RAWG_API_KEY` *(optional extra)* | Games: adds console titles that aren't on Steam | https://rawg.io/apidocs |
+| `COMICVINE_API_KEY` *(optional extra)* | Comics: more series, plus issue titles | https://comicvine.gamespot.com/api/ |
 
-1. In the project folder, copy `.env.example` to a new file called `.env.local` (in Git Bash: `cp .env.example .env.local`).
-2. Open `.env.local` in Notepad and paste each key after its `=` sign. Save.
-3. Stop the app (`Ctrl+C`) and start it again with `npm run dev`.
-4. In the app, go to **Import / Export → Data sources** and check each one shows **Connected**.
+Sources stack: every one that's set up is searched at the same time and the results are merged into one list
+(duplicates combined, best source first).
 
-Keys stay on your computer (`.env.local` is never committed and never sent to the browser).
+On Vercel: project → **Settings → Environment Variables**, add them, then **Deployments → ⋯ → Redeploy**.
+Running locally: put them in `.env.local` (copy `.env.example`) and restart `npm run dev`.
+
+The app's **Import / Export → Search setup** card shows which ones are connected.
 
 ## Tests
 

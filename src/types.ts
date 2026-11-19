@@ -24,7 +24,8 @@ export interface Progress {
   unit: GameUnit
 }
 
-export type MetaSource = 'tmdb' | 'openlibrary' | 'comicvine' | 'rawg' | 'itunes'
+/** 'comicvine' and 'rawg' are kept only so older saved data still loads. */
+export type MetaSource = 'tmdb' | 'openlibrary' | 'metron' | 'steam' | 'itunes' | 'comicvine' | 'rawg'
 
 /** Details pulled from an online database when the item was looked up. */
 export interface MediaMeta {

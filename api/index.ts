@@ -7,13 +7,15 @@
  *
  * Why a server step at all:
  *  - API keys stay out of the browser bundle (they're read from .env.local, never VITE_-prefixed).
- *  - Comic Vine (and sometimes RAWG) don't send CORS headers, and Comic Vine needs a real User-Agent.
+ *  - Steam and Metron don't send CORS headers; Metron uses HTTP Basic auth that must stay server-side.
  *
  * Routes (all GET, under /api/):
  *   status                      → which providers are usable
  *   tmdb/<path>?…               → https://api.themoviedb.org/3/<path>
- *   rawg/<path>?…               → https://api.rawg.io/api/<path>
- *   comicvine/<path>?…          → https://comicvine.gamespot.com/api/<path>
+ *   steam/<path>?…              → https://store.steampowered.com/api/<path>   (no key)
+ *   metron/<path>?…             → https://metron.cloud/api/<path>              (Basic auth)
+ *   rawg/<path>?…               → https://api.rawg.io/api/<path>               (optional key)
+ *   comicvine/<path>?…          → https://comicvine.gamespot.com/api/<path>    (optional key, needs a real User-Agent)
  *   openlibrary/<path>?…        → https://openlibrary.org/<path>
  *   itunes/<path>?…             → https://itunes.apple.com/<path>
  *   rss?url=<feed url>          → the raw podcast RSS feed
@@ -22,8 +24,10 @@
 export interface ApiEnv {
   TMDB_TOKEN?: string // TMDB "API Read Access Token" (v4) — preferred
   TMDB_API_KEY?: string // or the v3 "API Key"
-  RAWG_API_KEY?: string
-  COMICVINE_API_KEY?: string
+  METRON_USERNAME?: string // metron.cloud account (comics)
+  METRON_PASSWORD?: string
+  RAWG_API_KEY?: string // optional extra game source
+  COMICVINE_API_KEY?: string // optional extra comic source
 }
 
 export interface ApiResponse {
@@ -43,6 +47,8 @@ const json = (status: number, data: unknown): ApiResponse => ({ status, contentT
 export function providerStatus(env: ApiEnv) {
   return {
     tmdb: !!(env.TMDB_TOKEN || env.TMDB_API_KEY),
+    steam: true,
+    metron: !!(env.METRON_USERNAME && env.METRON_PASSWORD),
     rawg: !!env.RAWG_API_KEY,
     comicvine: !!env.COMICVINE_API_KEY,
     openlibrary: true,
@@ -71,6 +77,15 @@ export function buildUpstream(
       else return json(501, { error: 'TMDB key not set', provider })
       return { url: `https://api.themoviedb.org/3/${rest}?${params}`, headers }
     }
+    case 'steam':
+      return { url: `https://store.steampowered.com/api/${rest}?${params}`, headers }
+    case 'metron': {
+      if (!env.METRON_USERNAME || !env.METRON_PASSWORD) return json(501, { error: 'Metron login not set', provider })
+      headers.Authorization = `Basic ${btoa(`${env.METRON_USERNAME}:${env.METRON_PASSWORD}`)}`
+      // Metron paths end in a slash (e.g. series/, series/123/issue_list/)
+      const p = rest.endsWith('/') ? rest : `${rest}/`
+      return { url: `https://metron.cloud/api/${p}?${params}`, headers }
+    }
     case 'rawg': {
       if (!env.RAWG_API_KEY) return json(501, { error: 'RAWG key not set', provider })
       params.set('key', env.RAWG_API_KEY)
@@ -80,7 +95,6 @@ export function buildUpstream(
       if (!env.COMICVINE_API_KEY) return json(501, { error: 'Comic Vine key not set', provider })
       params.set('api_key', env.COMICVINE_API_KEY)
       params.set('format', 'json')
-      // Comic Vine paths end in a slash (e.g. search/, volume/4050-1234/)
       const p = rest.endsWith('/') ? rest : `${rest}/`
       return { url: `https://comicvine.gamespot.com/api/${p}?${params}`, headers }
     }
@@ -138,6 +152,8 @@ export default {
     const env: ApiEnv = {
       TMDB_TOKEN: process.env.TMDB_TOKEN,
       TMDB_API_KEY: process.env.TMDB_API_KEY,
+      METRON_USERNAME: process.env.METRON_USERNAME,
+      METRON_PASSWORD: process.env.METRON_PASSWORD,
       RAWG_API_KEY: process.env.RAWG_API_KEY,
       COMICVINE_API_KEY: process.env.COMICVINE_API_KEY,
     }

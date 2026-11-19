@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { WormLoader } from './worm'
 import type { Category } from '../types'
-import { enrichResult, getLookupStatus, PROVIDER_FOR, searchMedia, type LookupResult, type LookupStatus } from '../lib/lookup'
+import { canSearch, steamFallbackCover, enrichResult, getLookupStatus, searchMedia, type LookupResult, type LookupStatus } from '../lib/lookup'
 
 const DEBOUNCE_MS = 450
 const MIN_CHARS = 2
@@ -32,7 +32,7 @@ export function LookupPicker({
   const [picking, setPicking] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const seq = useRef(0)
-  const ready = !!status?.[PROVIDER_FOR[category]]
+  const ready = canSearch(status, category)
 
   useEffect(() => {
     let live = true
@@ -72,7 +72,8 @@ export function LookupPicker({
       setBusy(false)
       return
     }
-    const t = setTimeout(() => void run(query), DEBOUNCE_MS)
+    // Comics wait a little longer: Metron allows ~20 searches a minute.
+    const t = setTimeout(() => void run(query), category === 'comic' ? DEBOUNCE_MS * 2 : DEBOUNCE_MS)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, category, active, ready])
@@ -125,7 +126,18 @@ export function LookupPicker({
           <li key={r.key}>
             <button type="button" onClick={() => pick(r)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-zinc-800/70" disabled={!!picking}>
               {r.coverUrl ? (
-                <img src={r.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[2/3] w-9 shrink-0 rounded bg-zinc-800 object-cover" />
+                <img
+                  src={r.coverUrl}
+                  alt=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const alt = steamFallbackCover(e.currentTarget.src)
+                    if (alt) e.currentTarget.src = alt
+                    else e.currentTarget.style.visibility = 'hidden'
+                  }}
+                  className="aspect-[2/3] w-9 shrink-0 rounded bg-zinc-800 object-cover"
+                />
               ) : (
                 <div className="aspect-[2/3] w-9 shrink-0 rounded bg-zinc-800" />
               )}
