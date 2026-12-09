@@ -125,6 +125,8 @@
 }
 
 html, body, #root { min-height: 100%; }
+/* Never let one long title make the whole page side-scroll on a phone (clip keeps the sticky header working). */
+html, body { overflow-x: clip; }
 body { @apply bg-zinc-950 font-sans text-zinc-100 antialiased; }
 h1, h2, h3 { @apply font-display; }
 

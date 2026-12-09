@@ -13,6 +13,8 @@ const ago = (iso: string | null) => {
 
 /** "Sync across devices": sign in with an emailed link or code, then shows sync status. */
 export function SyncCard({ onExportFirst }: { onExportFirst: () => void }) {
+  /** running as the installed app (home-screen icon), where emailed links open in the browser instead */
+  const installed = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
   const sync = useSync()
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -77,8 +79,10 @@ export function SyncCard({ onExportFirst }: { onExportFirst: () => void }) {
         ) : (
           <div className="mt-4 space-y-2">
             <p className="text-sm text-zinc-300">
-              Sent to <span className="font-medium">{sentTo}</span>. Open the link in this same browser (it only works where it was requested).
-              If your email shows a 6-digit code instead, type it here.
+              Sent to <span className="font-medium">{sentTo}</span>.{' '}
+              {installed
+                ? 'Type the 6-digit code from the email here (the link would open in your browser, not this app).'
+                : 'Open the link in this same browser (it only works where it was requested), or type the 6-digit code from the email here.'}
             </p>
             <form
               className="flex flex-col gap-2 sm:flex-row"

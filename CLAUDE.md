@@ -272,6 +272,16 @@ Anyone may sign in and get their own private synced library (RLS). The Search se
 always true on a copy without Supabase configured). It's cosmetic: provider keys only ever live server-side.
 `/api` limits each IP to `RATE_MAX` lookups per minute and the RSS proxy refuses localhost/private addresses.
 
+### Installable app (PWA)
+
+`vite-plugin-pwa` (config in vite.config.ts, skipped for `build:single`) writes the manifest and a Workbox
+service worker: the app's own files are precached (opens instantly and offline), fonts are cached on first
+use, `/api` and Supabase always hit the network. New versions install in the background and apply on the
+next open. Icons in public/ are generated from public/favicon.svg by `npm run icons` (sharp); rerun it after
+changing the logo. In the installed app, emailed sign-in links open in the browser instead, so SyncCard
+tells people to use the 6-digit code there. `html, body { overflow-x: clip }` plus `min-w-0` on cards keeps
+long titles from making the page side-scroll on phones.
+
 ## Conventions
 
 - Dark only. Surfaces: zinc-950 page, zinc-900 cards, green-500 accent (dark text on green buttons).

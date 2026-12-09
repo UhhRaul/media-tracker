@@ -74,7 +74,7 @@ export function MediaCard({ item, quickActions = false }: { item: MediaItem; qui
   const openMain = () => (withEntries ? ui.openSeries(item.id) : ui.openLog(item))
 
   return (
-    <div className="card flex gap-3 p-3 transition hover:border-zinc-700">
+    <div className="card flex min-w-0 gap-3 p-3 transition hover:border-zinc-700">
       <button onClick={openMain} className="shrink-0" aria-label={`Open ${item.title}`}>
         <CoverArt item={item} className="w-14 sm:w-16" />
       </button>
