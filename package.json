@@ -18,6 +18,8 @@
     "test": "npm run -s test:ranking && npm run -s test:api && npm run -s test:lookup && npm run -s test:tombstones && npm run -s test:sync"
   },
   "dependencies": {
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource/baloo-2": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.75.0",
     "react": "^19.3.1",

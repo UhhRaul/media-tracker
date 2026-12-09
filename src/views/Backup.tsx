@@ -5,11 +5,13 @@ import { shortDate } from '../lib/dates'
 import { useLibrary } from '../store/LibraryContext'
 import { DataSources } from '../components/DataSources'
 import { SyncCard } from '../components/SyncCard'
+import { useSync } from '../store/SyncContext'
 
 const STALE_DAYS = 14
 
 export function Backup() {
   const lib = useLibrary()
+  const sync = useSync()
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [pending, setPending] = useState<ParsedBackup | null>(null)
@@ -151,7 +153,8 @@ export function Backup() {
         </p>
       )}
 
-      <DataSources />
+      {/* Owner-only: other people don't need (or get) the setup instructions */}
+      {sync.isOwner && <DataSources />}
 
       <div className="card border-red-900/40 p-5">
         <h2 className="font-semibold text-red-200">Danger zone</h2>

@@ -58,3 +58,22 @@ security rules in `schema.sql` only ever return your own rows.
 On each device: Wormhole → **Import / Export** → **Sync across devices** → your email → **Email me a sign-in link**.
 Open the link in that same browser (or type the code, if you set that up). The first device uploads its library; every next
 device merges its own library in (nothing is replaced). Export a backup on each device before its first sign-in.
+
+## Mark your account as the owner (shows Search setup)
+
+The **Search setup** card (which databases are connected and where the keys go) only shows for the owner. The keys themselves live in Vercel and never reach any browser, so other people can't see or change them either way; this just keeps the setup card out of their way.
+
+1. Sign in on the site once so your account exists.
+2. Supabase → **SQL Editor** → run (put your email in):
+   ```sql
+   update auth.users
+   set raw_app_meta_data = raw_app_meta_data || '{"wormhole_owner": true}'
+   where email = 'you@example.com';
+   ```
+3. On the site: **Sign out**, then sign in again (the owner mark arrives with a fresh sign-in).
+
+Only the database can set this flag; users can't give it to themselves.
+
+## Letting other people use it
+
+Each person signs in with their own email and gets their own private library (row-level security keeps every account's rows to itself). For that, **Allow new users to sign up** must be on (Authentication → Sign In / Providers). Supabase's built-in email limits stop sign-in spam, and the lookup proxy (`/api`) allows each visitor 120 lookups a minute.

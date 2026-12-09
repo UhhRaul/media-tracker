@@ -1,6 +1,6 @@
 // Tests for the server-side lookup handler (no network): `npm run test:api`
 import assert from 'node:assert/strict'
-import { buildUpstream, clearApiCache, handleMediaApi } from '../api/index.ts'
+import { buildUpstream, clearApiCache, handleMediaApi, overLimit, RATE_MAX, RATE_WINDOW_MS } from '../api/index.ts'
 
 const env = { TMDB_TOKEN: 'tok', METRON_USERNAME: 'raul', METRON_PASSWORD: 'pw', RAWG_API_KEY: 'rk', COMICVINE_API_KEY: 'ck' }
 const calls: { url: string; headers: Record<string, string> }[] = []
@@ -47,6 +47,22 @@ assert.equal((buildUpstream('metron/series', {}) as { status: number }).status, 
 assert.equal((buildUpstream('rss?url=file:///etc/passwd', env) as { status: number }).status, 400)
 assert.equal((buildUpstream('tmdb/../secret', env) as { status: number }).status, 400)
 assert.equal((buildUpstream('nope/x', env) as { status: number }).status, 404)
+// RSS proxy only reaches public hosts (no localhost / private network), but ordinary names that merely look similar pass
+for (const bad of ['http://localhost/x', 'http://127.0.0.1/x', 'http://192.168.12.192:5555/', 'http://10.0.0.1/', 'http://172.20.1.1/', 'http://169.254.169.254/latest', 'http://[::1]/', 'http://[fd00::1]/', 'http://printer.local/', 'http://0.0.0.0/']) {
+  assert.equal((buildUpstream(`rss?url=${encodeURIComponent(bad)}`, env) as { status: number }).status, 400, bad)
+}
+for (const ok of ['https://fcc.gov/feed', 'https://fdr.example.com/rss', 'https://172.217.1.1/x', 'https://local-news.com/rss']) {
+  assert.equal((buildUpstream(`rss?url=${encodeURIComponent(ok)}`, env) as { url: string }).url, ok, ok)
+}
+
+// Rate limit: RATE_MAX per window per IP, then blocked; other IPs unaffected; resets after the window
+{
+  const t0 = 1_000_000
+  for (let i = 0; i < RATE_MAX; i++) assert.equal(overLimit('1.2.3.4', t0 + i), false)
+  assert.equal(overLimit('1.2.3.4', t0 + 500), true)
+  assert.equal(overLimit('5.6.7.8', t0 + 500), false)
+  assert.equal(overLimit('1.2.3.4', t0 + RATE_WINDOW_MS), false)
+}
 
 // Status and caching
 {

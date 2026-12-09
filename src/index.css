@@ -1,11 +1,132 @@
 @import "tailwindcss";
+@import "@fontsource-variable/montserrat";
+@import "@fontsource/baloo-2/600.css";
+@import "@fontsource/baloo-2/700.css";
+@import "@fontsource/baloo-2/800.css";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/*
+ * Themes (Project Worms brand: charcoal, warm cream, Baloo 2 + Montserrat; Wormhole keeps its green accent).
+ *
+ * Components use plain Tailwind names (bg-zinc-900, text-green-300, …). Those names point at the --wh-*
+ * variables below, which change with <html data-theme="dark|light">. So one set of classes renders both
+ * themes; nothing in the components needs to know which theme is on.
+ *   zinc  = the neutral scale: 950 page, 900 cards, 800 borders/controls … 100 main text (flipped in light)
+ *   green/emerald/amber/red/sky 200–400 = text-on-surface shades (darkened in light for contrast)
+ * Fixed colors that never flip: `ink` (dark text on green buttons), `chrome` (the charcoal header/tab bar),
+ * `cream` (text on chrome).
+ */
+@theme inline {
+  --font-sans: "Montserrat Variable", "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Baloo 2", "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-zinc-50: var(--wh-50);
+  --color-zinc-100: var(--wh-100);
+  --color-zinc-200: var(--wh-200);
+  --color-zinc-300: var(--wh-300);
+  --color-zinc-400: var(--wh-400);
+  --color-zinc-500: var(--wh-500);
+  --color-zinc-600: var(--wh-600);
+  --color-zinc-700: var(--wh-700);
+  --color-zinc-800: var(--wh-800);
+  --color-zinc-900: var(--wh-900);
+  --color-zinc-950: var(--wh-950);
+
+  --color-green-200: var(--wh-green-200);
+  --color-green-300: var(--wh-green-300);
+  --color-green-400: var(--wh-green-400);
+  --color-emerald-200: var(--wh-emerald-200);
+  --color-emerald-300: var(--wh-emerald-300);
+  --color-emerald-400: var(--wh-emerald-400);
+  --color-amber-300: var(--wh-amber-300);
+  --color-amber-400: var(--wh-amber-400);
+  --color-red-200: var(--wh-red-200);
+  --color-red-300: var(--wh-red-300);
+  --color-sky-200: var(--wh-sky-200);
+  --color-sky-300: var(--wh-sky-300);
+
+  --color-ink: #202729;
+  --color-chrome: #202729;
+  --color-chrome-line: #323b3e;
+  --color-cream: #f5f4f0;
+}
+
+/* Dark (default): the brand charcoal, slightly deepened for the page so cards stand out. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wh-50: #fbfaf7;
+  --wh-100: #f5f4f0;
+  --wh-200: #e2e1db;
+  --wh-300: #c8cecc;
+  --wh-400: #a3abab;
+  --wh-500: #7f888a;
+  --wh-600: #5f686b;
+  --wh-700: #465053;
+  --wh-800: #353f42;
+  --wh-900: #283033;
+  --wh-950: #1b2123;
+
+  --wh-green-200: #bbf7d0;
+  --wh-green-300: #86efac;
+  --wh-green-400: #4ade80;
+  --wh-emerald-200: #a7f3d0;
+  --wh-emerald-300: #6ee7b7;
+  --wh-emerald-400: #34d399;
+  --wh-amber-300: #fcd34d;
+  --wh-amber-400: #fbbf24;
+  --wh-red-200: #fecaca;
+  --wh-red-300: #fca5a5;
+  --wh-sky-200: #bae6fd;
+  --wh-sky-300: #7dd3fc;
+  --wh-path: #22c55e;
+  /* category badge text */
+  --cat-movie: #7fb0f0;
+  --cat-tv: #f0956b;
+  --cat-book: #5fd0a6;
+  --cat-comic: #ecb94a;
+  --cat-game: #ef8db0;
+  --cat-podcast: #b9b1f3;
+}
+
+/* Light: warm cream page, white cards, charcoal text (like projectworms.com). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --wh-50: #161b1d;
+  --wh-100: #202729;
+  --wh-200: #343c3f;
+  --wh-300: #4a5356;
+  --wh-400: #5f686b;
+  --wh-500: #7a8285;
+  --wh-600: #a2a8a9;
+  --wh-700: #c9ccca;
+  --wh-800: #dadbd7;
+  --wh-900: #ffffff;
+  --wh-950: #f5f4f0;
+
+  --wh-green-200: #14532d;
+  --wh-green-300: #15803d;
+  --wh-green-400: #16a34a;
+  --wh-emerald-200: #065f46;
+  --wh-emerald-300: #047857;
+  --wh-emerald-400: #059669;
+  --wh-amber-300: #b45309;
+  --wh-amber-400: #d97706;
+  --wh-red-200: #991b1b;
+  --wh-red-300: #b91c1c;
+  --wh-sky-200: #075985;
+  --wh-sky-300: #0369a1;
+  --wh-path: #16a34a;
+  --cat-movie: #1d5fb0;
+  --cat-tv: #b0441a;
+  --cat-book: #0f7a55;
+  --cat-comic: #8a5a00;
+  --cat-game: #ad3561;
+  --cat-podcast: #5b4fc4;
 }
 
 html, body, #root { min-height: 100%; }
-body { @apply bg-zinc-950 text-zinc-100 antialiased; color-scheme: dark; }
+body { @apply bg-zinc-950 font-sans text-zinc-100 antialiased; }
+h1, h2, h3 { @apply font-display; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
@@ -14,12 +135,45 @@ input, select, textarea { @apply outline-none; }
 @utility field {
   @apply w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-green-500 focus:ring-1 focus:ring-green-500;
 }
-@utility label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-400; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40; }
-@utility btn-primary { @apply btn bg-green-500 font-semibold text-zinc-950 hover:bg-green-400; }
+@utility label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-zinc-400; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40; }
+@utility btn-primary { @apply btn bg-green-500 text-ink hover:bg-green-400; }
 @utility btn-ghost { @apply btn bg-zinc-800/70 text-zinc-200 hover:bg-zinc-700; }
 @utility btn-danger { @apply btn bg-red-600/15 text-red-300 hover:bg-red-600/25; }
 @utility card { @apply rounded-2xl border border-zinc-800/80 bg-zinc-900/60; }
+/* Brand eyebrow: small uppercase label above a heading ("01 / APPROACH" style). */
+@utility eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-green-300; }
+
+/* ---- brand motifs: low-contrast accents, never wallpaper ---- */
+
+/* Segmented worm divider (tapering dashes), e.g. under page titles. */
+.worm-divider {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.worm-divider > i {
+  display: block;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--color-green-500);
+}
+.worm-divider > i:nth-child(1) { width: 26px; }
+.worm-divider > i:nth-child(2) { width: 16px; opacity: 0.75; }
+.worm-divider > i:nth-child(3) { width: 10px; opacity: 0.5; }
+.worm-divider > i:nth-child(4) { width: 6px; opacity: 0.3; }
+
+/* Faint curved worm path behind the page (fixed, behind content). */
+.worm-path-bg {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 46vh;
+  pointer-events: none;
+  z-index: 0;
+  color: var(--wh-path);
+  opacity: 0.07;
+}
+:root[data-theme="light"] .worm-path-bg { opacity: 0.1; }
 
 /* ---- worm theme animations ---- */
 @keyframes worm-pop {

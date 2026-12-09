@@ -215,7 +215,7 @@ export function LogMediaModal({
                 type="button"
                 onClick={() => changeStatus(s)}
                 className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  draft.status === s ? 'bg-green-500 text-zinc-950' : 'bg-zinc-900 text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-200'
+                  draft.status === s ? 'bg-green-500 text-ink' : 'bg-zinc-900 text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-200'
                 }`}
               >
                 {statusLabel(draft.category, s)}

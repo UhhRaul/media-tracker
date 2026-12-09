@@ -34,7 +34,7 @@ export function CoverArt({ item, className = '', compact = false }: { item: Pick
   return (
     <div
       className={`relative aspect-[2/3] overflow-hidden rounded-lg ring-1 ring-white/5 ${className}`}
-      style={{ background: `linear-gradient(150deg, ${cfg.color}55 0%, #18181b 70%)` }}
+      style={{ background: `linear-gradient(150deg, ${cfg.color}55 0%, #283033 70%)` }}
       aria-hidden
     >
       {compact ? (

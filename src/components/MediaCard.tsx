@@ -100,11 +100,11 @@ export function MediaCard({ item, quickActions = false }: { item: MediaItem; qui
             {pct != null && <span className="tabular-nums">{Math.round(pct)}%</span>}
           </div>
         )}
-        {/* Movies and books are one-offs: a short worm that turns green when finished. Everything else: one segment per episode/issue/level. */}
+        {/* Movies (and anything without a total) are one-offs: a short worm that turns green when finished. Everything else, books with a chapter count included: one segment per episode/issue/chapter/level. */}
         <WormProgress
           className={progress && (item.status !== 'completed' || caughtUp) ? 'mt-1' : 'mt-2'}
           current={item.progress.current}
-          total={item.category === 'movie' || item.category === 'book' ? null : item.progress.total}
+          total={item.category === 'movie' ? null : item.progress.total}
           done={item.status === 'completed' && !caughtUp}
         />
         {withEntries && (

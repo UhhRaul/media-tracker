@@ -3,8 +3,9 @@ import { useEffect, useRef } from 'react'
 /** Worm-themed visual pieces. Pure decoration: every one has a text equivalent nearby or an aria-label. */
 
 const GREEN = '#22c55e'
-const GREY = '#3f3f46' // zinc-700
-const EYE = '#09090b'
+/** unfilled segments: follows the theme (a mid neutral in both) */
+const GREY = 'var(--color-zinc-700)'
+const EYE = '#202729'
 const MAX_SEGMENTS = 24
 
 /**
@@ -67,9 +68,9 @@ export function WormPeek({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 96 76" className={`h-20 w-24 ${className}`} aria-hidden>
       {/* book */}
-      <rect x={14} y={42} width={68} height={28} rx={4} fill="#27272a" stroke="#3f3f46" strokeWidth={1.5} />
-      <path d="M20 50h56M20 56h56M20 62h56" stroke="#3f3f46" strokeWidth={1.2} strokeLinecap="round" />
-      <ellipse cx={47} cy={42.5} rx={7} ry={2.4} fill="#09090b" />
+      <rect x={14} y={42} width={68} height={28} rx={4} fill="var(--color-zinc-800)" stroke="var(--color-zinc-700)" strokeWidth={1.5} />
+      <path d="M20 50h56M20 56h56M20 62h56" stroke="var(--color-zinc-700)" strokeWidth={1.2} strokeLinecap="round" />
+      <ellipse cx={47} cy={42.5} rx={7} ry={2.4} fill="#1b2123" />
       {/* worm */}
       <g className="worm-bob">
         <path d="M47 43 C47 31 51 24 61 21" fill="none" stroke={GREEN} strokeWidth={8} strokeLinecap="round" strokeDasharray="5.2 1.8" />
@@ -123,16 +124,34 @@ export function TabWorm({ className = '' }: { className?: string }) {
   )
 }
 
-/** App logo: a worm curled into a ring (a wormhole). */
-export function WormholeLogo({ className = 'h-8 w-8' }: { className?: string }) {
+/**
+ * App logo: the Project Worms mascot style (bold body, dark outline, shine stripe, ring marks, big outlined
+ * eyes) in Wormhole green, curled 300° around the hole, on a charcoal tile.
+ * Keep public/favicon.svg in sync (same drawing).
+ */
+export function WormholeLogo({ className = 'h-8 w-8', tile = true }: { className?: string; tile?: boolean }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} role="img" aria-label="Wormhole">
-      <rect width={32} height={32} rx={8} fill="#14532d" />
-      {/* worm body curled 300° around the hole, tail at the top, head just short of it */}
-      <path d="M16 7.5 A8.5 8.5 0 1 0 23.36 11.75" fill="none" stroke={GREEN} strokeWidth={3.6} strokeLinecap="round" strokeDasharray="3.4 1.3" />
-      <circle cx={16} cy={16} r={3.4} fill="#052e16" />
-      <circle cx={23.36} cy={11.75} r={3.2} fill={GREEN} />
-      <circle cx={24.4} cy={10.9} r={0.85} fill={EYE} />
+    <svg viewBox="0 0 64 64" className={className} role="img" aria-label="Wormhole">
+      {tile && <rect width={64} height={64} rx={15} fill="#202729" />}
+      {/* the hole */}
+      <circle cx={32} cy={33} r={8.2} fill="#0c1112" />
+      <circle cx={32} cy={33} r={8.2} fill="none" stroke="#3a2a1d" strokeWidth={1.4} opacity={0.8} />
+      {/* body: outline, fill, shine */}
+      <path d={LOGO_BODY} fill="none" stroke="#14532d" strokeWidth={12.5} strokeLinecap="round" />
+      <path d={LOGO_BODY} fill="none" stroke={GREEN} strokeWidth={8.6} strokeLinecap="round" />
+      <path d="M20.8 17 A19.5 19.5 0 0 0 13.17 27.95" fill="none" stroke="#bbf7d0" strokeWidth={2.2} strokeLinecap="round" opacity={0.85} />
+      {/* ring marks across the lower body */}
+      <path d="M38.13 46.14 L40.24 50.67 M35.75 47 L37.05 51.84" stroke="#15803d" strokeWidth={1.5} strokeLinecap="round" />
+      {/* head + eyes */}
+      <circle cx={47.2} cy={23.8} r={6.6} fill={GREEN} stroke="#14532d" strokeWidth={2.4} />
+      <circle cx={44.4} cy={17.4} r={4} fill="#fff" stroke="#14532d" strokeWidth={1.9} />
+      <circle cx={51.4} cy={18.6} r={4} fill="#fff" stroke="#14532d" strokeWidth={1.9} />
+      <circle cx={45.1} cy={17.9} r={2.1} fill="#202729" />
+      <circle cx={52.1} cy={19.1} r={2.1} fill="#202729" />
+      <circle cx={45.7} cy={17.1} r={0.7} fill="#fff" />
+      <circle cx={52.7} cy={18.3} r={0.7} fill="#fff" />
     </svg>
   )
 }
+/** Arc of radius 17 around (32,33): tail at the top, counter-clockwise 300°, ending at the head (top right). */
+const LOGO_BODY = 'M32 16 A17 17 0 1 0 46.72 24.5'

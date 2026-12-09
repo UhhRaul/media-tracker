@@ -18,12 +18,12 @@ export interface CategoryConfig {
 }
 
 export const CATEGORIES: CategoryConfig[] = [
-  { key: 'movie', label: 'Movie', plural: 'Movies', icon: Film, color: '#3987e5', badge: 'bg-[#3987e5]/15 text-[#7fb0f0] ring-[#3987e5]/30', statuses: ['planned', 'completed', 'dropped'], plannedLabel: 'Want to Watch', inProgressLabel: 'Watching', unit: null },
-  { key: 'tv', label: 'TV Show', plural: 'TV Shows', icon: Tv, color: '#d95926', badge: 'bg-[#d95926]/15 text-[#f0956b] ring-[#d95926]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Watch', inProgressLabel: 'Watching', unit: 'Episode' },
-  { key: 'book', label: 'Book', plural: 'Books', icon: BookOpen, color: '#199e70', badge: 'bg-[#199e70]/15 text-[#5fd0a6] ring-[#199e70]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Read', inProgressLabel: 'Reading', unit: 'Chapter' },
-  { key: 'comic', label: 'Comic', plural: 'Comics', icon: BookImage, color: '#c98500', badge: 'bg-[#c98500]/15 text-[#ecb94a] ring-[#c98500]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Read', inProgressLabel: 'Reading', unit: 'Issue' },
-  { key: 'game', label: 'Game', plural: 'Games', icon: Gamepad2, color: '#d55181', badge: 'bg-[#d55181]/15 text-[#ef8db0] ring-[#d55181]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Play', inProgressLabel: 'Playing', unit: 'Level' },
-  { key: 'podcast', label: 'Podcast', plural: 'Podcasts', icon: Podcast, color: '#9085e9', badge: 'bg-[#9085e9]/15 text-[#b9b1f3] ring-[#9085e9]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Listen', inProgressLabel: 'Listening', unit: 'Episode' },
+  { key: 'movie', label: 'Movie', plural: 'Movies', icon: Film, color: '#3987e5', badge: 'bg-[#3987e5]/15 text-[var(--cat-movie)] ring-[#3987e5]/30', statuses: ['planned', 'completed', 'dropped'], plannedLabel: 'Want to Watch', inProgressLabel: 'Watching', unit: null },
+  { key: 'tv', label: 'TV Show', plural: 'TV Shows', icon: Tv, color: '#d95926', badge: 'bg-[#d95926]/15 text-[var(--cat-tv)] ring-[#d95926]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Watch', inProgressLabel: 'Watching', unit: 'Episode' },
+  { key: 'book', label: 'Book', plural: 'Books', icon: BookOpen, color: '#199e70', badge: 'bg-[#199e70]/15 text-[var(--cat-book)] ring-[#199e70]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Read', inProgressLabel: 'Reading', unit: 'Chapter' },
+  { key: 'comic', label: 'Comic', plural: 'Comics', icon: BookImage, color: '#c98500', badge: 'bg-[#c98500]/15 text-[var(--cat-comic)] ring-[#c98500]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Read', inProgressLabel: 'Reading', unit: 'Issue' },
+  { key: 'game', label: 'Game', plural: 'Games', icon: Gamepad2, color: '#d55181', badge: 'bg-[#d55181]/15 text-[var(--cat-game)] ring-[#d55181]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Play', inProgressLabel: 'Playing', unit: 'Level' },
+  { key: 'podcast', label: 'Podcast', plural: 'Podcasts', icon: Podcast, color: '#9085e9', badge: 'bg-[#9085e9]/15 text-[var(--cat-podcast)] ring-[#9085e9]/30', statuses: ['planned', 'in_progress', 'completed', 'dropped'], plannedLabel: 'Want to Listen', inProgressLabel: 'Listening', unit: 'Episode' },
 ]
 
 export const CATEGORY_MAP: Record<Category, CategoryConfig> = Object.fromEntries(

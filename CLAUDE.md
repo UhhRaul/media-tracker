@@ -236,17 +236,41 @@ backups still import**, and bump `version` only for breaking changes.
 App name **Wormhole**. Green accent (`green-500`, dark text on green buttons). Worm pieces live in
 `src/components/worm.tsx` and are decoration only (text equivalents always nearby):
 - `WormProgress`: segmented worm progress bar; one segment per episode/issue/level (max 24, scaled beyond).
-  Movies and books are one-offs: a short worm that's all grey until completed, then all green. Newly filled
+  Movies (and anything without a total) are one-offs: a short worm that's all grey until completed, then all
+  green. Books with a chapter count get segments like everything else. Newly filled
   segments "pop". Replaces the old flat progress bar on cards.
 - `WormLoader` (wiggling worm, replaces spinners), `WormPeek` (worm out of a book on every EmptyState),
   `BingeWormIcon` (worm with a full belly on Binged buttons), `RankWorm` (#1–#3 on leaderboards drawn as
   worms bent into the digit, #1 with a crown), `TabWorm` (selected-tab indicator: slides along the mobile
-  tab bar, sits under the active desktop tab), `WormholeLogo` (worm curled around a hole; also public/favicon.svg).
+  tab bar, sits under the active desktop tab), `WormholeLogo` (see Brand below).
 - Wording stays plain and generic on purpose ("Library", "In Progress", etc.). No worm puns in labels.
 - Animations live in index.css (`worm-pop`, `worm-wiggle`, `worm-bob`, `worm-crawl`) and are disabled under
   `prefers-reduced-motion`.
 - Storage key (`media-tracker:v1`) and backup `app` id (`media-tracker`) were kept on rename so old data and
   backups still load. Backup files are now named `wormhole-backup-YYYY-MM-DD.json`.
+
+### Brand + themes (Project Worms style)
+
+Follows the projectworms.com brand kit: charcoal `#202729`, warm cream `#F5F4F0`, Baloo 2 headings
+(`font-display`, applied to h1–h3) and Montserrat body, both self-hosted via @fontsource (no Google requests).
+Wormhole keeps **green** where the brand uses orange. Motifs, used sparingly: the segmented `.worm-divider`
+under page titles and one faint curved worm path behind the page (`WormPathBackdrop` in App.tsx).
+- **Dark / light / follow-device** switch in the header (`src/lib/theme.ts`, key `wormhole:theme`, per browser,
+  not synced). index.html applies it before first paint; keep the two in sync.
+- How theming works: in `index.css`, Tailwind's `zinc-*` scale and the 200–400 text shades of green/emerald/
+  amber/red/sky point at `--wh-*` variables that flip with `<html data-theme>`. Components keep using plain
+  `bg-zinc-900`, `text-green-300` etc. and render correctly in both themes. Don't hardcode hex greys in
+  components; for things that never flip use `ink` (dark text on green), `chrome`/`chrome-line`/`cream`
+  (the always-charcoal header and tab bar). Category badge text uses `--cat-<key>` variables.
+- `WormholeLogo` is the brand mascot style (outlined body, shine, ring marks, big eyes) curled around the hole
+  on a charcoal tile; public/favicon.svg is the same drawing.
+
+### Owner-only and other users
+
+Anyone may sign in and get their own private synced library (RLS). The Search setup card shows only when
+`useSync().isOwner` (Supabase `app_metadata.wormhole_owner = true`, set by SQL, see docs/supabase-setup.md;
+always true on a copy without Supabase configured). It's cosmetic: provider keys only ever live server-side.
+`/api` limits each IP to `RATE_MAX` lookups per minute and the RSS proxy refuses localhost/private addresses.
 
 ## Conventions
 

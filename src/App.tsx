@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
-import { ChartPie, DatabaseBackup, Hourglass, Library as LibraryIcon, Plus, Trophy, type LucideIcon } from 'lucide-react'
+import { ChartPie, DatabaseBackup, Hourglass, Library as LibraryIcon, MonitorSmartphone, Moon, Plus, Sun, Trophy, type LucideIcon } from 'lucide-react'
 import type { MediaItem, RankTarget, View } from './types'
 import { LibraryProvider, UiCtx, useLibrary, type UiApi } from './store/LibraryContext'
 import { SyncProvider } from './store/SyncContext'
 import { unrankedQueue } from './lib/ranking'
 import { sampleLibrary } from './lib/sample'
+import { useTheme } from './lib/theme'
 import { LogMediaModal } from './components/LogMediaModal'
 import { RankModal } from './components/RankModal'
 import { ScoreEditor } from './components/ScoreEditor'
@@ -73,14 +74,18 @@ function Shell() {
 
   return (
     <UiCtx.Provider value={ui}>
-      <div className="mx-auto min-h-screen max-w-5xl pb-28 sm:pb-12">
-        <header className="sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] border-zinc-900 bg-zinc-950/85 backdrop-blur-lg">
-          <div className="flex h-14 items-center gap-3 px-4">
-            <div className="flex items-center gap-2">
-              <WormholeLogo />
-              <span className="font-semibold tracking-tight">
+      <WormPathBackdrop />
+      {/* Charcoal brand header (same in both themes), full width like projectworms.com */}
+      <header className="sticky top-0 z-30 border-b border-chrome-line bg-chrome/95 pt-[env(safe-area-inset-top)] text-cream backdrop-blur-lg">
+        <div className="mx-auto max-w-5xl">
+          <div className="flex h-16 items-center gap-3 px-4">
+            <div className="flex items-center gap-2.5">
+              <WormholeLogo className="h-9 w-9" />
+              <span className="font-display text-xl font-extrabold leading-none tracking-tight">
                 <span className="sm:hidden">{current.label}</span>
-                <span className="hidden sm:inline">Wormhole</span>
+                <span className="hidden sm:inline">
+                  Worm<span className="text-[#4ade80]">hole</span>
+                </span>
               </span>
             </div>
             <nav className="ml-4 hidden flex-1 gap-1 sm:flex">
@@ -88,16 +93,27 @@ function Shell() {
                 <TabButton key={t.key} tab={t} active={view === t.key} onClick={() => setView(t.key)} badge={t.key === 'rankings' ? queueCount : 0} />
               ))}
             </nav>
-            <div className="ml-auto hidden sm:block">
-              <button className="btn-primary" onClick={() => ui.openLog()}>
+            <div className="ml-auto flex items-center gap-2">
+              <ThemeButton />
+              <button className="btn-primary hidden sm:inline-flex" onClick={() => ui.openLog()}>
                 <Plus className="h-4 w-4" /> Log Media
               </button>
             </div>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main className="px-4 pt-5">
-          <h1 className="mb-4 hidden text-2xl font-bold tracking-tight sm:block">{current.label}</h1>
+      <div className="relative z-[1] mx-auto min-h-screen max-w-5xl pb-28 sm:pb-12">
+        <main className="px-4 pt-6">
+          <div className="mb-5 hidden sm:block">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight">{current.label}</h1>
+            <span className="worm-divider mt-1" aria-hidden>
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
           {lib.items.length === 0 && view !== 'backup' && (
             <div className="card mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
               <div className="flex-1">
@@ -122,12 +138,12 @@ function Shell() {
         {/* Mobile: floating log button + bottom tab bar */}
         <button
           onClick={() => ui.openLog()}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-zinc-950 shadow-lg shadow-green-900/50 transition active:scale-95 sm:hidden"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-ink shadow-lg shadow-green-900/40 transition active:scale-95 sm:hidden"
           aria-label="Log Media"
         >
           <Plus className="h-6 w-6" />
         </button>
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-zinc-900 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-chrome-line bg-chrome/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden">
           {/* selected-tab worm: slides to the active tab and does a little crawl */}
           <span
             className="pointer-events-none absolute -top-1 transition-[left] duration-500 ease-in-out"
@@ -140,11 +156,11 @@ function Shell() {
             const Icon = t.icon
             const active = view === t.key
             return (
-              <button key={t.key} onClick={() => setView(t.key)} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium ${active ? 'text-green-300' : 'text-zinc-500'}`}>
+              <button key={t.key} onClick={() => setView(t.key)} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium ${active ? 'text-[#86efac]' : 'text-cream/55'}`}>
                 <Icon className="h-5 w-5" />
                 {t.short}
                 {t.key === 'rankings' && queueCount > 0 && (
-                  <span className="absolute right-[calc(50%-18px)] top-1.5 min-w-4 rounded-full bg-green-500 px-1 text-[9px] font-bold leading-4 text-zinc-950">{queueCount}</span>
+                  <span className="absolute right-[calc(50%-18px)] top-1.5 min-w-4 rounded-full bg-green-500 px-1 text-[9px] font-bold leading-4 text-ink">{queueCount}</span>
                 )}
               </button>
             )
@@ -168,15 +184,38 @@ function TabButton({ tab, active, onClick, badge }: { tab: (typeof TABS)[0]; act
   return (
     <button
       onClick={onClick}
-      className={`relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
-        active ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-400 hover:text-zinc-200'
+      className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+        active ? 'bg-white/10 text-cream' : 'text-cream/60 hover:text-cream'
       }`}
     >
       <Icon className="h-4 w-4" />
-      <span className="hidden lg:inline">{tab.label}</span>
+      <span className="hidden xl:inline">{tab.label}</span>
       {active && <TabWorm className="absolute -bottom-2.5 left-1/2 -translate-x-1/2" />}
-      <span className="lg:hidden">{tab.short}</span>
-      {badge > 0 && <span className="rounded-full bg-green-500 px-1.5 text-[10px] font-bold leading-4 text-zinc-950">{badge}</span>}
+      <span className="xl:hidden">{tab.short}</span>
+      {badge > 0 && <span className="rounded-full bg-green-500 px-1.5 text-[10px] font-bold leading-4 text-ink">{badge}</span>}
     </button>
+  )
+}
+
+const THEME_LABEL = { system: 'Theme: follows device', dark: 'Theme: dark', light: 'Theme: light' } as const
+
+/** Cycles device → dark → light. Sits in the charcoal header, so its colors are fixed. */
+function ThemeButton() {
+  const { pref, cycle } = useTheme()
+  const Icon = pref === 'dark' ? Moon : pref === 'light' ? Sun : MonitorSmartphone
+  return (
+    <button onClick={cycle} className="rounded-full p-2 text-cream/70 transition hover:bg-white/10 hover:text-cream" aria-label={`${THEME_LABEL[pref]}. Tap to change.`} title={THEME_LABEL[pref]}>
+      <Icon className="h-5 w-5" />
+    </button>
+  )
+}
+
+/** The brand's curved worm-path motif: one faint line behind the page, never over content. */
+function WormPathBackdrop() {
+  return (
+    <svg className="worm-path-bg w-full" viewBox="0 0 640 240" preserveAspectRatio="none" aria-hidden>
+      <path d="M-30 170 C80 40 180 40 250 130 S420 230 520 100 S650 40 690 100" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d="M-10 205 C110 85 190 95 265 160 S430 245 555 130" fill="none" stroke="#4C8C7A" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   )
 }

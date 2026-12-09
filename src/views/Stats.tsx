@@ -82,7 +82,7 @@ export function Stats() {
                     outerRadius="95%"
                     paddingAngle={slices.length > 1 ? 1.5 : 0}
                     cornerRadius={4}
-                    stroke="#09090b"
+                    stroke="var(--color-zinc-900)"
                     strokeWidth={2}
                     isAnimationActive={false}
                     onClick={(_, idx) => setFocus((f) => (f === slices[idx].key ? null : slices[idx].key))}

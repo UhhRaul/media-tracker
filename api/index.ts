@@ -105,6 +105,18 @@ export function buildUpstream(
     case 'rss': {
       const feed = params.get('url') ?? ''
       if (!/^https?:\/\//i.test(feed)) return json(400, { error: 'Missing or invalid feed url' })
+      // Public feeds only: never let the proxy be pointed at localhost or private-network addresses.
+      let host = ''
+      try {
+        host = new URL(feed).hostname.toLowerCase().replace(/^\[|\]$/g, '')
+      } catch {
+        return json(400, { error: 'Missing or invalid feed url' })
+      }
+      const privateV4OrName = /^(localhost$|.*\.localhost$|.*\.local$|.*\.internal$|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/
+      const privateV6 = /^(::1?$|::ffff:|f[cd][0-9a-f]{0,2}:|fe80:)/
+      if (host.includes(':') ? privateV6.test(host) : privateV4OrName.test(host)) {
+        return json(400, { error: 'Feed url must be a public address' })
+      }
       return { url: feed, headers: { 'User-Agent': USER_AGENT, Accept: 'application/rss+xml, application/xml, text/xml, */*' } }
     }
     default:
@@ -137,10 +149,37 @@ export function clearApiCache() {
   cache.clear()
 }
 
+/**
+ * Basic abuse limit now that other people can use the site: each visitor (by IP) gets RATE_MAX lookups per
+ * RATE_WINDOW_MS. Typing a title fires a few lookups per pause, so real use stays far under it. In-memory per
+ * function instance, so it's best-effort (a determined abuser spread over instances gets more), which is enough
+ * to stop a script from burning through the TMDB/Metron/Comic Vine quotas. Exported for tests.
+ */
+export const RATE_MAX = 120
+export const RATE_WINDOW_MS = 60_000
+const hits = new Map<string, { start: number; n: number }>()
+export function overLimit(ip: string, now = Date.now()): boolean {
+  const h = hits.get(ip)
+  if (!h || now - h.start >= RATE_WINDOW_MS) {
+    if (hits.size > 5000) hits.clear() // keep memory bounded
+    hits.set(ip, { start: now, n: 1 })
+    return false
+  }
+  h.n++
+  return h.n > RATE_MAX
+}
+
 /** Vercel entry point (Web-standard fetch handler). */
 export default {
   async fetch(request: Request): Promise<Response> {
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 })
+    const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown'
+    if (overLimit(ip)) {
+      return new Response(JSON.stringify({ error: 'Too many lookups. Wait a minute and try again.' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': '60', 'Cache-Control': 'no-store' },
+      })
+    }
     const url = new URL(request.url)
     // vercel.json sends /api/<path>?<qs> here as /api?route=<path>&<qs>; fall back to the raw path.
     let path = url.searchParams.get('route') ?? url.pathname.replace(/^\/api\/?/, '')

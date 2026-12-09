@@ -16,6 +16,8 @@ export type SyncStatus = 'unconfigured' | 'signed_out' | 'syncing' | 'synced' | 
 interface SyncApi {
   status: SyncStatus
   email: string | null
+  /** may see owner-only setup (Search setup). True on a copy without sync (your own computer), else only for the account marked owner in Supabase. Cosmetic: keys never reach any browser. */
+  isOwner: boolean
   lastSyncedAt: string | null
   /** changes on this device not uploaded yet */
   pending: number
@@ -131,6 +133,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       email: session?.user.email ?? null,
+      isOwner: !cloud || session?.user.app_metadata?.wormhole_owner === true,
       lastSyncedAt,
       pending,
       error,
