@@ -13,9 +13,12 @@
     "test:ranking": "node --experimental-strip-types scripts/test-ranking.ts",
     "test:api": "node --experimental-strip-types scripts/test-api.ts",
     "test:lookup": "node --experimental-strip-types scripts/test-lookup.ts",
-    "test": "npm run -s test:ranking && npm run -s test:api && npm run -s test:lookup"
+    "test:tombstones": "node --experimental-strip-types scripts/test-tombstones.ts",
+    "test:sync": "node --experimental-strip-types scripts/test-sync.ts",
+    "test": "npm run -s test:ranking && npm run -s test:api && npm run -s test:lookup && npm run -s test:tombstones && npm run -s test:sync"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.75.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

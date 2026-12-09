@@ -17,6 +17,7 @@ export function makeEntry(parent: MediaItem, season: number | null, number: numb
     notes: '',
     createdAt: now,
     updatedAt: now,
+    deletedAt: null,
   }
 }
 

@@ -63,6 +63,8 @@ export interface MediaItem {
   meta: MediaMeta | null
   createdAt: string // ISO timestamp
   updatedAt: string // ISO timestamp
+  /** Set when deleted. The record is kept (hidden) so the deletion can sync to other devices; see lib/tombstones.ts. */
+  deletedAt: string | null
 }
 
 /**
@@ -83,6 +85,8 @@ export interface SubEntry {
   notes: string
   createdAt: string
   updatedAt: string
+  /** Set when deleted (kept hidden so the deletion syncs). */
+  deletedAt: string | null
 }
 
 /** Something to rank. `tier` pre-selects the gut-feel tier (used by bulk/binge ranking) so the tier step is skipped. */

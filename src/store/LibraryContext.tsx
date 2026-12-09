@@ -3,6 +3,7 @@ import type { LibraryData, MediaItem, RankTarget, SubEntry, Tier } from '../type
 import { loadLibrary, saveLibrary } from '../lib/storage'
 import { tierForScore } from '../lib/ranking'
 import { syncPodcastRatings } from '../lib/series'
+import { deleteEntry, deleteItem, liveOnly, mergeLibrary, purgeTombstones, replaceLibrary } from '../lib/tombstones'
 
 export interface PlacementInput {
   target: RankTarget
@@ -27,7 +28,12 @@ interface LibraryApi {
   removeEntry: (id: string) => void
   applyPlacement: (p: PlacementInput) => void
   setManualScore: (target: RankTarget, score: number) => void
+  /** make the library exactly this (records not in it are marked deleted) */
   replaceAll: (items: MediaItem[], entries: SubEntry[]) => void
+  /** merge another copy (a backup) in: newest edit per record wins, deletions included */
+  mergeIn: (items: MediaItem[], entries: SubEntry[]) => { added: number; updated: number; entriesAdded: number }
+  /** the whole library including deleted records (for sync only; views use `items` / `entries`) */
+  getAll: () => LibraryData
   markExported: () => void
   get: (id: string) => MediaItem | undefined
   getEntry: (id: string) => SubEntry | undefined
@@ -42,7 +48,8 @@ function place<T extends Scored>(list: T[], p: PlacementInput): T[] {
   return list.map((i) => {
     if (i.id === p.target.id) return { ...i, rating: p.score, tier: p.tier, provisional: p.score != null && p.provisional, updatedAt: stamp() }
     const moved = p.rebalanced?.get(i.id)
-    return moved != null ? { ...i, rating: moved } : i
+    // Re-spaced neighbors changed too: bump updatedAt so the new scores sync.
+    return moved != null ? { ...i, rating: moved, updatedAt: stamp() } : i
   })
 }
 function manual<T extends Scored>(list: T[], id: string, score: number): T[] {
@@ -50,15 +57,17 @@ function manual<T extends Scored>(list: T[], id: string, score: number): T[] {
 }
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const [data, setRaw] = useState<LibraryData>(() => loadLibrary())
+  const [data, setRaw] = useState<LibraryData>(() => purgeTombstones(loadLibrary(), Date.now()))
   // Every change passes through here so podcast scores always equal their episode average.
   const setData = useCallback((fn: LibraryData | ((d: LibraryData) => LibraryData)) => {
     setRaw((d) => {
       const n = typeof fn === 'function' ? fn(d) : fn
-      const items = syncPodcastRatings(n.items, n.entries)
+      const items = syncPodcastRatings(n.items, liveOnly(n.entries))
       return items === n.items ? n : { ...n, items }
     })
   }, [])
+  const dataRef = useRef(data)
+  dataRef.current = data
   const [saveOk, setSaveOk] = useState(true)
   const first = useRef(true)
 
@@ -87,9 +96,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     })
   }, [setData])
 
-  const remove = useCallback((id: string) => {
-    setData((d) => ({ ...d, items: d.items.filter((i) => i.id !== id), entries: d.entries.filter((e) => e.parentId !== id) }))
-  }, [setData])
+  const remove = useCallback((id: string) => setData((d) => deleteItem(d, id, stamp())), [setData])
 
   const upsertEntry = useCallback((entry: SubEntry) => {
     setData((d) => {
@@ -110,12 +117,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const setEntryTitles = useCallback(
     (titles: Map<string, string>) => {
       if (!titles.size) return
-      setData((d) => ({ ...d, entries: d.entries.map((e) => (!e.title && titles.get(e.id) ? { ...e, title: titles.get(e.id)! } : e)) }))
+      const at = stamp()
+      setData((d) => ({ ...d, entries: d.entries.map((e) => (!e.title && titles.get(e.id) ? { ...e, title: titles.get(e.id)!, updatedAt: at } : e)) }))
     },
     [setData],
   )
 
-  const removeEntry = useCallback((id: string) => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })), [setData])
+  const removeEntry = useCallback((id: string) => setData((d) => deleteEntry(d, id, stamp())), [setData])
 
   const applyPlacement = useCallback((p: PlacementInput) => {
     setData((d) => (p.target.kind === 'item' ? { ...d, items: place(d.items, p) } : { ...d, entries: place(d.entries, p) }))
@@ -127,13 +135,28 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     )
   }, [setData])
 
-  const replaceAll = useCallback((items: MediaItem[], entries: SubEntry[]) => setData((d) => ({ ...d, items, entries })), [setData])
+  const replaceAll = useCallback((items: MediaItem[], entries: SubEntry[]) => setData((d) => replaceLibrary(d, items, entries, stamp())), [setData])
+  const mergeIn = useCallback(
+    (items: MediaItem[], entries: SubEntry[]) => {
+      const r = mergeLibrary(dataRef.current, items, entries)
+      // Visible to getAll() right away (the sync engine reads it before React re-renders)...
+      dataRef.current = r.data
+      // ...and merged into the latest state, so an edit made meanwhile isn't overwritten.
+      setData((d) => mergeLibrary(d, items, entries).data)
+      return { added: r.added, updated: r.updated, entriesAdded: r.entriesAdded }
+    },
+    [setData],
+  )
   const markExported = useCallback(() => setData((d) => ({ ...d, lastExportedAt: stamp() })), [setData])
+
+  // Views only ever see live records; deleted ones stay in `data` so the deletion can sync.
+  const items = useMemo(() => liveOnly(data.items), [data.items])
+  const entries = useMemo(() => liveOnly(data.entries), [data.entries])
 
   const api = useMemo<LibraryApi>(
     () => ({
-      items: data.items,
-      entries: data.entries,
+      items,
+      entries,
       lastExportedAt: data.lastExportedAt,
       saveOk,
       upsert,
@@ -145,12 +168,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       applyPlacement,
       setManualScore,
       replaceAll,
+      mergeIn,
+      getAll: () => dataRef.current,
       markExported,
-      get: (id) => data.items.find((i) => i.id === id),
-      getEntry: (id) => data.entries.find((e) => e.id === id),
-      entriesOf: (parentId) => data.entries.filter((e) => e.parentId === parentId),
+      get: (id) => items.find((i) => i.id === id),
+      getEntry: (id) => entries.find((e) => e.id === id),
+      entriesOf: (parentId) => entries.filter((e) => e.parentId === parentId),
     }),
-    [data, saveOk, upsert, remove, upsertEntry, upsertEntries, setEntryTitles, removeEntry, applyPlacement, setManualScore, replaceAll, markExported],
+    [items, entries, data.lastExportedAt, saveOk, upsert, remove, upsertEntry, upsertEntries, setEntryTitles, removeEntry, applyPlacement, setManualScore, replaceAll, mergeIn, markExported],
   )
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>

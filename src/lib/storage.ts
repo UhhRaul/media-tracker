@@ -1,5 +1,5 @@
 import type { Category, GameUnit, LibraryData, MediaItem, MediaMeta, MetaSource, Status, SubEntry, Tier } from '../types'
-import { clampScore, tierForScore } from './ranking'
+import { clampScore, tierForScore } from './ranking.ts'
 
 export const STORAGE_KEY = 'media-tracker:v1'
 
@@ -25,6 +25,8 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null
 }
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
+/** An ISO timestamp, or null. */
+const stamp = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null)
 const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null)
 
 const SOURCES: MetaSource[] = ['tmdb', 'openlibrary', 'metron', 'steam', 'itunes', 'comicvine', 'rawg']
@@ -85,6 +87,7 @@ export function normalizeItem(raw: unknown): MediaItem | null {
     meta: normalizeMeta(r.meta),
     createdAt: str(r.createdAt) || now,
     updatedAt: str(r.updatedAt) || now,
+    deletedAt: stamp(r.deletedAt),
   }
 }
 
@@ -111,6 +114,7 @@ export function normalizeEntry(raw: unknown): SubEntry | null {
     notes: str(r.notes),
     createdAt: str(r.createdAt) || now,
     updatedAt: str(r.updatedAt) || now,
+    deletedAt: stamp(r.deletedAt),
   }
 }
 

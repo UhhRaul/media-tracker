@@ -1,0 +1,17 @@
+# dependencies and build output
+node_modules/
+dist/
+
+# secrets: never commit real keys (.env.example is the template and stays)
+.env
+.env.*
+!.env.example
+
+# local tool settings
+.claude/
+.vercel/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.log

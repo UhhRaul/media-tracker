@@ -8,7 +8,7 @@ const make = (title: string, rating: number | null = null): MediaItem => ({
   id: `id${seq++}`, title, coverUrl: '', category: 'book', status: 'completed', startDate: null,
   completionDate: null, notes: '', rating, provisional: false, tier: null,
   progress: { current: null, total: null, season: null, unit: 'Chapter' }, seriesEnded: false, rssUrl: '', meta: null,
-  createdAt: new Date().toISOString(), updatedAt: new Date(Date.now() + seq).toISOString(),
+  createdAt: new Date().toISOString(), updatedAt: new Date(Date.now() + seq).toISOString(), deletedAt: null,
 })
 
 function insert(items: MediaItem[], target: MediaItem, tier: Tier, truth: Map<string, number>) {

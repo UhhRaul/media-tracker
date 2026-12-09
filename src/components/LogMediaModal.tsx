@@ -29,6 +29,7 @@ export function blankItem(category: Category = 'movie'): MediaItem {
     meta: null,
     createdAt: now,
     updatedAt: now,
+    deletedAt: null,
   }
 }
 

@@ -79,6 +79,7 @@ export function sampleLibrary(): { items: MediaItem[]; entries: SubEntry[] } {
       meta: null,
       createdAt: stamp,
       updatedAt: stamp,
+      deletedAt: null,
     })
     r.eps?.forEach(([season, number, title, score], k) => {
       entries.push({
@@ -94,6 +95,7 @@ export function sampleLibrary(): { items: MediaItem[]; entries: SubEntry[] } {
         notes: '',
         createdAt: stamp,
         updatedAt: stamp,
+        deletedAt: null,
       })
     })
   })

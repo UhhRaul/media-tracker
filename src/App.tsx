@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { ChartPie, DatabaseBackup, Hourglass, Library as LibraryIcon, Plus, Trophy, type LucideIcon } from 'lucide-react'
 import type { MediaItem, RankTarget, View } from './types'
 import { LibraryProvider, UiCtx, useLibrary, type UiApi } from './store/LibraryContext'
+import { SyncProvider } from './store/SyncContext'
 import { unrankedQueue } from './lib/ranking'
 import { sampleLibrary } from './lib/sample'
 import { LogMediaModal } from './components/LogMediaModal'
@@ -28,7 +29,9 @@ const TABS: { key: View; label: string; short: string; icon: LucideIcon }[] = [
 export default function App() {
   return (
     <LibraryProvider>
-      <Shell />
+      <SyncProvider>
+        <Shell />
+      </SyncProvider>
     </LibraryProvider>
   )
 }

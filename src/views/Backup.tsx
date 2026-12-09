@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { ClipboardCopy, Download, ShieldCheck, TriangleAlert, Upload } from 'lucide-react'
-import { backupFileName, buildBackup, downloadJson, mergeItems, parseBackup, type ParsedBackup } from '../lib/backup'
+import { backupFileName, buildBackup, downloadJson, parseBackup, type ParsedBackup } from '../lib/backup'
 import { shortDate } from '../lib/dates'
 import { useLibrary } from '../store/LibraryContext'
 import { DataSources } from '../components/DataSources'
+import { SyncCard } from '../components/SyncCard'
 
 const STALE_DAYS = 14
 
@@ -60,11 +61,8 @@ export function Backup() {
       lib.replaceAll(pending.items, pending.entries)
       setMsg({ kind: 'ok', text: `Library replaced with ${pending.items.length} items and ${pending.entries.length} episodes/issues.` })
     } else {
-      const r = mergeItems(lib.items, pending.items)
-      const ids = new Set(r.items.map((i) => i.id))
-      const e = mergeItems(lib.entries, pending.entries)
-      lib.replaceAll(r.items, e.items.filter((x) => ids.has(x.parentId)))
-      setMsg({ kind: 'ok', text: `Merged: ${r.added} added, ${r.updated} updated with newer copies (plus ${e.added} new episodes/issues).` })
+      const r = lib.mergeIn(pending.items, pending.entries)
+      setMsg({ kind: 'ok', text: `Merged: ${r.added} added, ${r.updated} updated with newer copies (plus ${r.entriesAdded} new episodes/issues).` })
     }
     setPending(null)
     setPaste('')
@@ -73,6 +71,7 @@ export function Backup() {
 
   return (
     <div className="space-y-4">
+      <SyncCard onExportFirst={exportFile} />
       <div className={`card p-5 ${stale ? 'border-amber-500/40' : 'border-emerald-500/30'}`}>
         <div className="flex items-start gap-3">
           <div className={`rounded-full p-2 ${stale ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>

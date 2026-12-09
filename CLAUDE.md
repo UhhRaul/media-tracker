@@ -1,8 +1,10 @@
 # Wormhole (media tracker) — project guide for Claude
 
 Personal, dark-mode media tracking web app: movies, TV shows, books, comics, games, podcasts.
-Single user, no backend. All data lives in the browser's `localStorage`; JSON export/import is the backup.
-Long-term goal: grow this into an installable app (PWA or React Native/Expo), possibly with a synced backend later.
+Single user. Local-first: the library lives in the browser's `localStorage`, and (when signed in) syncs in the
+background with Supabase so phone, PC and the Fire TV share one library (see "Sync" below). JSON export/import
+is still the backup. Long-term goal: an installable app (PWA or React Native/Expo).
+Plan for sync, the TV feed and importers: `docs/sync-and-import-plan.md`.
 Keep the data layer framework-agnostic (`src/lib/*` has no React) so it can move with us.
 
 The owner is new to development and works on **Windows with Git Bash**. Give explicit commands and explain tradeoffs.
@@ -42,12 +44,19 @@ src/
     categories.ts          Per-category config: label, icon, chart color, allowed statuses, progress units
     ranking.ts             Pure ranking engine (tiers → bands, binary search, fractional scores, queue)
     storage.ts             localStorage load/save, normalizeItem() (schema coercion), ids, todayISO
-    backup.ts              Export file shape, download, parse/validate import, merge-by-id
+    backup.ts              Export file shape, download, parse/validate import
+    tombstones.ts          Syncable deletes (deletedAt), liveOnly, merge (newest wins), replace, purge
+    sync.ts                Sync engine: pull by server_seq, push dirty (shadow map); Remote/Local interfaces
+    cloud.ts               Supabase client (VITE_SUPABASE_*), Remote implementation, email link/code sign-in
     dates.ts               Range filters (month/quarter/year/all) and date labels
     series.ts              Episode/issue helpers: makeEntry, findEntry, progressAfterLogging, ordering
     lookup.ts              Client lookups: search per category, TV details, episode/issue/RSS titles; pure parsers
     sample.ts              Demo data for an empty library
-  store/LibraryContext.tsx Library state (items + entries) + UiCtx (openLog/openRank/openScore/openSeries)
+  store/LibraryContext.tsx Library state (items + entries; views get live records only) + UiCtx (openLog/…)
+  store/SyncContext.tsx    Runs sync in the background (sign-in, focus, online, 5 min, 3 s after edits); status
+  components/SyncCard.tsx  "Sync across devices" card on Import / Export
+supabase/schema.sql        Tables, row-level security, push_records(): run once in the Supabase SQL editor
+docs/supabase-setup.md     The owner's one-time Supabase + Vercel setup steps
   store/titles.ts          fillEntryTitles(): background fill of blank episode/issue titles after logging
   store/targets.ts         resolveTarget(): turns a RankTarget into display info + its comparison pool
   components/
@@ -94,6 +103,7 @@ interface MediaItem {
   rssUrl: string             // podcasts only
   meta: MediaMeta | null     // set when filled from an online source; null = hand-entered
   createdAt: string; updatedAt: string  // ISO timestamps
+  deletedAt: string | null   // set = deleted (kept hidden so the delete syncs); SubEntry has it too
 }
 
 // One episode (TV) or issue (comic). Ranked ONLY against siblings with the same parentId.
@@ -187,6 +197,19 @@ Older backups without `entries` still import.
 Import also accepts a bare array. Every item is passed through `normalizeItem()`, so old or partial
 data is coerced rather than rejected. **When the schema changes, update `normalizeItem()` so older
 backups still import**, and bump `version` only for breaking changes.
+
+## Sync rules (keep these true)
+
+- **Every change to a record bumps its `updatedAt`**, including side effects (re-spaced neighbor scores,
+  background title fills). A change without a new `updatedAt` never reaches other devices.
+- **Never remove a record**: delete = `deletedAt` + new `updatedAt` (`lib/tombstones.ts`). Views only ever see
+  live records (`liveOnly`). Markers are purged after 90 days (`TOMBSTONE_DAYS`).
+- Newest `updatedAt` wins per whole record, on the server (`push_records`) and locally (`mergeRecords`).
+- Derived values (podcast rating = episode average) are recomputed on every device, not trusted from sync.
+- `src/lib/sync.ts` and everything it imports must stay React-free and use `.ts` import extensions, so
+  `scripts/test-sync.ts` runs in plain Node against a fake server.
+- The publishable Supabase key is public by design (row-level security protects data). The secret /
+  service-role key must never be in a `VITE_` variable or the browser bundle.
 
 ## Ranking engine (`src/lib/ranking.ts`)
 

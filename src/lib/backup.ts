@@ -90,21 +90,3 @@ export function parseBackup(text: string): ParsedBackup {
     : null
   return { items, entries, skipped: rawItems.length - items.length, exportedAt }
 }
-
-/** Merge by id; whichever copy was updated more recently wins. */
-export function mergeItems<T extends { id: string; updatedAt: string }>(current: T[], incoming: T[]): { items: T[]; added: number; updated: number } {
-  const map = new Map(current.map((i) => [i.id, i]))
-  let added = 0
-  let updated = 0
-  for (const inc of incoming) {
-    const existing = map.get(inc.id)
-    if (!existing) {
-      map.set(inc.id, inc)
-      added++
-    } else if (inc.updatedAt > existing.updatedAt) {
-      map.set(inc.id, inc)
-      updated++
-    }
-  }
-  return { items: [...map.values()], added, updated }
-}
